@@ -17,14 +17,27 @@ See the spec in this folder: user stories 4, 5, 7, 27–29, 33 and 34, the clien
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** closed
 
-- [ ] The tag and the pulsing ring at the Holdout's seat, shown only when the Holdout rule names someone else who is connected, and gone when they vote, go away or the Round is Revealed.
-- [ ] A click on the Card or the tag Nudges, with no menu while you can Nudge.
-- [ ] During your cooldown: the grey countdown tag with a draining bar, and the Throw menu on a new hover or click only, never from leftover focus.
-- [ ] The Card's labels for screen readers, as above.
-- [ ] Reduced motion: no pop, no pulse.
-- [ ] Phones: short labels, the tag above neighbouring seats, a tap area of at least 44 × 44 px.
-- [ ] The waiting line's Nudge button is gone, and the doc comment in `round-panel.tsx` no longer mentions it.
-- [ ] Checked in a browser (`browser-check`) with bots leaving a Holdout: an Observer and a Voter Nudging, the cooldown, a Throw during the cooldown, reduced motion, dark mode, and phone widths of 360 and 390 px with 8 Voters.
-- [ ] Looked at by the human on their desktop browser.
+- [x] The tag and the pulsing ring at the Holdout's seat, shown only when the Holdout rule names someone else who is connected, and gone when they vote, go away or the Round is Revealed.
+- [x] A click on the Card or the tag Nudges, with no menu while you can Nudge.
+- [x] During your cooldown: the grey countdown tag with a draining bar, and the Throw menu on a new hover or click only, never from leftover focus.
+- [x] The Card's labels for screen readers, as above.
+- [x] Reduced motion: no pop, no pulse.
+- [x] Phones: short labels, the tag above neighbouring seats, a tap area of at least 44 × 44 px.
+- [x] The waiting line's Nudge button is gone, and the doc comment in `round-panel.tsx` no longer mentions it.
+- [x] Checked in a browser (`browser-check`) with bots leaving a Holdout: an Observer and a Voter Nudging, the cooldown, a Throw during the cooldown, reduced motion, dark mode, and phone widths of 360 and 390 px with 8 Voters.
+- [x] Looked at by the human on their desktop browser.
+
+## Comments
+
+**For the human to look at (desktop):**
+- the "👉 Nudge [N]" tag and pulsing ring on the Holdout's seat, and the grey "⏳ Nudge again in 5s" countdown after a click;
+- no Throw menu right after your Nudge, the Throw menu on a fresh hover during the cooldown;
+- the Card no longer grows on hover while the ring shows (so the ring stays clear of the tag and name).
+
+**Accepted by the human:** the Nudge toast now draws above every seat (z-30), so it no longer sits under the Holdout's tag. On a phone with the Holdout in the top seat, the toast hides that tag (the tap target) and most of the ring while it shows. Accept, or move the toast.
+
+The human found the ready ring unlike the prototype's (ours faded and grew a ring drawn round the Card, and the Card stopped growing on hover). It's now the prototype's: a ripple that spreads 12 px from the Card's edge and fades, every 1.2 s, with a solid ring under reduced motion, and the Card grows on hover again.
+
+Signed off by the human on their desktop browser.

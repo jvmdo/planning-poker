@@ -62,7 +62,7 @@ export function App({
     react,
     throwAt,
     nudge,
-    nudgeCoolingDown,
+    nudgeOffer,
     wearSkin,
     dismissGhost,
     moveGhost,
@@ -161,11 +161,8 @@ export function App({
           roomId={roomId}
           onCopyLink={() => void copyShareLink(roomId)}
           snapshot={snapshot}
-          myId={identity.id}
           isFacilitator={me.isFacilitator}
           reconnecting={reconnecting}
-          onNudge={nudge}
-          nudgeCoolingDown={nudgeCoolingDown}
           onNewRound={newRound}
           onSetDeck={setDeck}
           onSetAutoReveal={setAutoReveal}
@@ -197,6 +194,8 @@ export function App({
             <RoomTable
               snapshot={snapshot}
               nudge={playingNudge}
+              nudgeOffer={nudgeOffer}
+              onNudge={nudge}
               round={round}
               myId={identity.id}
               roomRef={roomArea}

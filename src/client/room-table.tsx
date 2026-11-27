@@ -23,6 +23,7 @@ import type { FunItem } from "./fun-menu";
 import { TableSeat } from "./table-seat";
 import { useFunEvents } from "./use-fun-events";
 import type { PlayingNudge } from "./use-nudges";
+import type { NudgeOffer } from "./lib/nudge-offer";
 import type { PendingCommand } from "./pending";
 import { Waiting as Spinner } from "./waiting";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,8 @@ const ABOVE_GHOSTS = "relative z-20";
 export function RoomTable({
   snapshot,
   nudge,
+  nudgeOffer,
+  onNudge,
   round,
   myId,
   roomRef,
@@ -65,6 +68,9 @@ export function RoomTable({
   snapshot: RoomSnapshot;
   /** The burst of Nudges playing, if any: an earthquake at the Holdout's seat. */
   nudge: PlayingNudge | null;
+  /** The Holdout you could Nudge at their seat, and whether you're cooling down, or null. */
+  nudgeOffer: NudgeOffer | null;
+  onNudge: (to: ParticipantId) => void;
   round: RoundReading;
   myId: ParticipantId;
   /** The room area round the Table, the strip under it included, where Ghosts walk. */
@@ -99,6 +105,14 @@ export function RoomTable({
   const [openMenu, setOpenMenu] = useState<OpenMenu | null>(null);
   // A menu whose seat or Ghost has gone closes, so it doesn't open again when they come back.
   if (openMenu && !hasPlace(snapshot.participants, openMenu)) setOpenMenu(null);
+  // While a click on the Holdout's seat Nudges, their menu is shut, so it can't come back open
+  // when your next cooldown begins.
+  if (
+    openMenu?.on === "seat" &&
+    nudgeOffer?.cooldownFrom === null &&
+    openMenu.id === nudgeOffer.holdout.id
+  )
+    setOpenMenu(null);
   const openAt = (on: OpenMenu["on"]) =>
     openMenu?.on === on ? openMenu.id : null;
   const toggleMenu = (id: ParticipantId, on: OpenMenu["on"]) =>
@@ -243,6 +257,7 @@ export function RoomTable({
         <ul aria-label="Voters">
           {seats.map(({ participant: p, x, y }) => {
             const isMe = p.id === myId;
+            const nudge = nudgeOffer?.holdout.id === p.id ? nudgeOffer : null;
             return (
               <TableSeat
                 key={p.id}
@@ -255,10 +270,16 @@ export function RoomTable({
                 menu={menuFor(p)}
                 menuLabel={isMe ? "Reactions" : `Throw at ${p.name}`}
                 cardLabel={
-                  isMe
-                    ? "Your Card: send a Reaction"
-                    : `Throw something at ${p.name}`
+                  nudge
+                    ? nudge.cooldownFrom === null
+                      ? `Nudge ${p.name}`
+                      : `Nudge ${p.name} again in a moment, or throw something`
+                    : isMe
+                      ? "Your Card: send a Reaction"
+                      : `Throw something at ${p.name}`
                 }
+                nudge={nudge}
+                onNudge={() => onNudge(p.id)}
                 open={openAt("seat") === p.id}
                 onToggle={() => toggleMenu(p.id, "seat")}
                 onHover={() => {

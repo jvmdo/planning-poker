@@ -31,6 +31,7 @@ import {
   type Identity,
 } from "./lib/identity";
 import { connectTo, socket } from "./lib/socket";
+import { nudgeOfferOf } from "./lib/nudge-offer";
 import { ghostComeback } from "./ghost-comeback";
 import {
   findParticipant,
@@ -109,11 +110,13 @@ export function useRoom(
   /** This browser's count of the Reactions and Throws left; the server keeps the real one. */
   const burst = useRef<Burst | undefined>(undefined);
   /**
-   * Set while you can't Nudge again, as this browser counts it, and bumped each time the wait
-   * restarts. It restarts when the Room sends your Nudge back, after the Room started its own
-   * wait, so this one never ends first.
+   * When your Nudge cooldown started, as this browser counts it, or null while you can Nudge. It
+   * restarts when the Room sends your Nudge back, after the Room started its own cooldown, so this
+   * one never ends first.
    */
-  const [nudgeWait, setNudgeWait] = useState<number | null>(null);
+  const [nudgeCooldownFrom, setNudgeCooldownFrom] = useState<number | null>(
+    null,
+  );
   /** This browser's count of Ghost moves left, on a budget of their own. */
   const moveBurst = useRef<Burst | undefined>(undefined);
   /** The remembered Ghost has been summoned since you last became an Observer here, joined or rejoined. */
@@ -218,8 +221,10 @@ export function useRoom(
         );
     }
     function onFun(event: FunEvent) {
-      if (event.kind === "nudge" && event.from === identity.id)
-        setNudgeWait((wait) => (wait === null ? null : wait + 1));
+      if (event.kind === "nudge" && event.from === identity.id) {
+        const now = Date.now();
+        setNudgeCooldownFrom((from) => (from === null ? null : now));
+      }
     }
     function onRejected(rejection: Rejection) {
       // A refused move is no news to anyone: your Ghost just walks back to where the Room has it.
@@ -295,10 +300,13 @@ export function useRoom(
   }, [snapshot, rejoined, pendingGhost, identity.id]);
 
   useEffect(() => {
-    if (nudgeWait === null) return;
-    const timer = setTimeout(() => setNudgeWait(null), NUDGE_COOLDOWN_MS);
+    if (nudgeCooldownFrom === null) return;
+    const timer = setTimeout(
+      () => setNudgeCooldownFrom(null),
+      nudgeCooldownFrom + NUDGE_COOLDOWN_MS - Date.now(),
+    );
     return () => clearTimeout(timer);
-  }, [nudgeWait]);
+  }, [nudgeCooldownFrom]);
 
   useEffect(() => {
     if (notice === null) return;
@@ -417,9 +425,9 @@ export function useRoom(
 
   /** Nudges the Holdout `to`, unless you Nudged too recently: the server would refuse it. */
   function nudge(to: ParticipantId) {
-    if (!canSend() || nudgeWait !== null) return;
+    if (!canSend() || nudgeCooldownFrom !== null) return;
     socket.emit("nudge", to);
-    setNudgeWait(0);
+    setNudgeCooldownFrom(Date.now());
   }
 
   /**
@@ -515,8 +523,10 @@ export function useRoom(
     react,
     throwAt,
     nudge,
-    /** You Nudged too recently to Nudge again. */
-    nudgeCoolingDown: nudgeWait !== null,
+    /** The Holdout you could Nudge, and whether you're cooling down, or null (see nudge-offer.ts). */
+    nudgeOffer: snapshot
+      ? nudgeOfferOf(snapshot, identity.id, nudgeCooldownFrom)
+      : null,
     wearSkin,
     dismissGhost,
     moveGhost,
