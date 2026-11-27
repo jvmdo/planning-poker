@@ -101,7 +101,7 @@
   --animate-ghost-bob: ghost-bob 2.4s ease-in-out infinite;
   --animate-ghost-trot: ghost-trot 0.45s ease-in-out infinite;
   /* The ring round the Holdout's seat Card while you can Nudge them. */
-  --animate-nudge-ready: nudge-ready 1.1s ease-in-out infinite;
+  --animate-nudge-ready: nudge-ready 1.2s ease-in-out infinite;
 
   @keyframes pop {
     0% {
@@ -132,15 +132,14 @@
       translate: 0 -2em;
     }
   }
+  /* A ripple that spreads from the Card's edge and fades, over the ring's own shadow. */
   @keyframes nudge-ready {
     0%,
     100% {
-      opacity: 1;
-      scale: 1;
+      box-shadow: 0 0 0 0 color-mix(in oklch, var(--pop-1) 80%, transparent);
     }
     50% {
-      opacity: 0.35;
-      scale: 1.08;
+      box-shadow: 0 0 0 12px color-mix(in oklch, var(--pop-1) 0%, transparent);
     }
   }
   @keyframes grow-up {

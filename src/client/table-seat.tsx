@@ -116,19 +116,12 @@ export function TableSeat({
         aria-expanded={nudgeReady ? undefined : open}
         onClick={onCardClick}
         className={cn(
-          "relative grid cursor-pointer rounded-[clamp(6px,0.6vw,11px)] transition-transform outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-          // The pulsing ring already invites the click, and grown with the Card it would cover the
-          // tag above and the name below.
-          !nudgeReady && "group-hover:scale-110",
+          "relative grid cursor-pointer rounded-[clamp(6px,0.6vw,11px)] transition-transform outline-none group-hover:scale-110 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+          // While you can Nudge, the Card ripples (a solid ring with reduced motion).
+          nudgeReady && "ring-pop-1 motion-safe:animate-nudge-ready ring-4",
         )}
       >
         <VoteCard participant={p} revealed={revealed} size="seat" mark={mark} />
-        {nudgeReady && (
-          <span
-            aria-hidden
-            className="ring-pop-1 motion-safe:animate-nudge-ready pointer-events-none absolute -inset-1 rounded-[clamp(8px,0.8vw,14px)] ring-4"
-          />
-        )}
       </button>
       {offer && (
         // Below sm, the seat's tap area is at least 44 × 44 px, centred on the tag and the Card.

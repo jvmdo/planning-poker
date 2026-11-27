@@ -7,7 +7,7 @@ import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useRef, useState, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { rumble } from "./lib/earthquake";
+import { rumble, type Swing } from "./lib/earthquake";
 import { withMarkLabel, type RoundReading } from "./lib/vote-marks";
 import { Logo } from "./logo";
 import { ParticipantList, SMALL_CARD } from "./participant-list";
@@ -20,8 +20,11 @@ import { VoteCard } from "./vote-card";
 /** Below this window width the sidebar starts collapsed, to leave the table room. */
 const COLLAPSE_BELOW_PX = 1280;
 
-/** How far a small Card rumbles next to a seat Card: about their ratio in size. */
-const SMALL_CARD_RUMBLE = 0.5;
+/**
+ * How far a small Card swings as it rumbles: at least 3 px, so even a single Nudge shows on a Card
+ * this small, out at the edge of the eye.
+ */
+const SMALL_CARD_SWING: Swing = { least: 3, most: 6 };
 
 /**
  * Who's in the Room, your role, Leave and the theme. Collapsed, it keeps only the logo, each
@@ -216,6 +219,6 @@ function useSmallCardRumble(
       sidebar.current?.querySelector<HTMLElement>(
         `[${SMALL_CARD}="${CSS.escape(holdout)}"]`,
       ) ?? null,
-    (card, level) => rumble(card, level, SMALL_CARD_RUMBLE),
+    (card, level) => rumble(card, level, SMALL_CARD_SWING),
   );
 }

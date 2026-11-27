@@ -25,7 +25,7 @@ export function earthquake(
   const shake = shakeOf(level);
   if (reducedMotion()) return highlight(card, shake);
   const strength = nudgeStrength(level);
-  const stopRumble = shudder(card, shake, strength, 1);
+  const stopRumble = shudder(card, shake, strength, SEAT_SWING);
   const stopCracks = crack(card, table, shake, strength);
   return () => {
     stopRumble();
@@ -35,23 +35,32 @@ export function earthquake(
 
 /**
  * The earthquake without its cracks, for a Card away from the Table (the Holdout's small Card in
- * the sidebar): it rumbles as long and as hard as their seat Card, with the amplitude multiplied
- * by `scale` to suit its size, or with reduced motion is ringed in red as the seat is. Returns a
- * function that stops it at once.
+ * the sidebar): it rumbles as long as their seat Card and harder with the level, swinging as far
+ * as `swing` says, or with reduced motion is ringed in red as the seat is. Returns a function that
+ * stops it at once.
  */
 export function rumble(
   card: HTMLElement,
   level: number,
-  scale: number,
+  swing: Swing,
 ): () => void {
   const shake = shakeOf(level);
   if (reducedMotion()) return highlight(card, shake);
-  return shudder(card, shake, nudgeStrength(level), scale);
+  return shudder(card, shake, nudgeStrength(level), swing);
 }
+
+/** How far a Card swings each way as it rumbles, in px: at the first level, and at the top one. */
+export interface Swing {
+  least: number;
+  most: number;
+}
+
+/** A seat Card's swing. */
+const SEAT_SWING: Swing = { least: 2, most: 6 };
 
 /**
  * The Card shudders fast from side to side, as long as the Holdout's shake and harder with the
- * level, `scale` times as far as a seat Card: nothing like a Throw's wobble, which tips it over
+ * level, within `swing`: nothing like a Throw's wobble, which tips it over
  * and back. On `translate`, so it adds to the wobble's `transform` if a Throw lands at the same
  * moment.
  */
@@ -59,9 +68,9 @@ function shudder(
   card: HTMLElement,
   { ms }: Shake,
   strength: number,
-  scale: number,
+  { least, most }: Swing,
 ) {
-  const px = (2 + strength * 4) * scale;
+  const px = least + strength * (most - least);
   const steps = Math.round(ms / 40);
   const keyframes = Array.from({ length: steps + 1 }, (_, i) => {
     if (i === 0 || i === steps) return { translate: "0 0" };
