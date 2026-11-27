@@ -4,18 +4,23 @@ import type {
   RoomSnapshot,
 } from "../shared/protocol";
 import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { rumble } from "./lib/earthquake";
 import { withMarkLabel, type RoundReading } from "./lib/vote-marks";
 import { Logo } from "./logo";
-import { ParticipantList } from "./participant-list";
+import { ParticipantList, SMALL_CARD } from "./participant-list";
 import { RoleToggle } from "./role-toggle";
 import { ThemeSwitch } from "./theme-switch";
+import type { PlayingNudge } from "./use-nudges";
 import { VoteCard } from "./vote-card";
 
 /** Below this window width the sidebar starts collapsed, to leave the table room. */
 const COLLAPSE_BELOW_PX = 1280;
+
+/** How far a small Card rumbles next to a seat Card: about their ratio in size. */
+const SMALL_CARD_RUMBLE = 0.5;
 
 /**
  * Who's in the Room, your role, Leave and the theme. Collapsed, it keeps only the logo, each
@@ -30,6 +35,7 @@ export function Sidebar({
   onBecomeVoter,
   onBecomeObserver,
   onLeave,
+  nudge,
 }: {
   snapshot: RoomSnapshot;
   round: RoundReading;
@@ -40,7 +46,11 @@ export function Sidebar({
   onBecomeVoter: () => void;
   onBecomeObserver: () => void;
   onLeave: () => void;
+  /** The burst of Nudges playing, if any: the Holdout's small Card rumbles with their seat. */
+  nudge: PlayingNudge | null;
 }) {
+  const aside = useRef<HTMLElement>(null);
+  useSmallCardRumble(aside, nudge, snapshot, myId);
   const [collapsed, setCollapsed] = useState(
     () => window.innerWidth < COLLAPSE_BELOW_PX,
   );
@@ -72,6 +82,7 @@ export function Sidebar({
 
   return (
     <aside
+      ref={aside}
       className={cn(
         "bg-secondary border-ink flex min-h-0 shrink-0 flex-col border-r-[3px]",
         collapsed ? "w-[72px] items-center" : "w-[300px]",
@@ -169,15 +180,52 @@ function CollapsedVoters({
             )}
           >
             <span className="sr-only">{name}</span>
-            <VoteCard
-              participant={p}
-              revealed={snapshot.revealed}
-              size="small"
-              mark={mark}
-            />
+            <span {...{ [SMALL_CARD]: p.id }} className="flex">
+              <VoteCard
+                participant={p}
+                revealed={snapshot.revealed}
+                size="small"
+                mark={mark}
+              />
+            </span>
           </li>
         );
       })}
     </ul>
   );
+}
+
+/**
+ * While a burst of Nudges plays, the Holdout's small Card in the sidebar (expanded or collapsed)
+ * rumbles along with their seat Card on the Table: as long and as hard, scaled to its size, with no
+ * cracks, and ringed in red instead under reduced motion. Not on the Holdout's own screen, which
+ * shakes instead. It restarts at the burst's level each time it grows, and stops at once when the
+ * Holdout's Vote lands or the Round is Revealed, as the seat's does. Display only: nothing here
+ * Nudges.
+ */
+function useSmallCardRumble(
+  sidebar: RefObject<HTMLElement | null>,
+  nudge: PlayingNudge | null,
+  snapshot: RoomSnapshot,
+  myId: ParticipantId,
+) {
+  const stop = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (!nudge || nudge.to === myId) return;
+    const card = sidebar.current?.querySelector<HTMLElement>(
+      `[${SMALL_CARD}="${CSS.escape(nudge.to)}"]`,
+    );
+    if (!card) return;
+    stop.current?.();
+    stop.current = rumble(card, nudge.level, SMALL_CARD_RUMBLE);
+  }, [sidebar, nudge, myId]);
+
+  const holdoutAnswered =
+    snapshot.revealed ||
+    !!snapshot.participants.find((p) => p.id === nudge?.to)?.hasVoted;
+  useEffect(() => {
+    if (holdoutAnswered) stop.current?.();
+  }, [holdoutAnswered]);
+  useEffect(() => () => stop.current?.(), []);
 }

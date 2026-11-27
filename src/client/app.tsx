@@ -155,6 +155,7 @@ export function App({
         onBecomeVoter={becomeVoter}
         onBecomeObserver={becomeObserver}
         onLeave={leave}
+        nudge={playingNudge}
       />
       <main className="flex min-w-0 flex-1 flex-col">
         <RoundPanel

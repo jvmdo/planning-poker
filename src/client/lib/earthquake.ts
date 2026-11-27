@@ -3,6 +3,7 @@
  * jagged cracks spread across the Table from it and fade. Both grow with the Nudge's level, on the
  * same scale as the Holdout's shake. Drawn with the Web Animations API; cleans up after itself.
  * With reduced motion the Card is only ringed in red, for as long as the earthquake would last.
+ * The Holdout's small Card in the sidebar rumbles along, without cracks (see `rumble`).
  */
 import { reducedMotion } from "./fun-animations";
 import { nudgeStrength, shakeOf, type Shake } from "./nudge-burst";
@@ -24,7 +25,7 @@ export function earthquake(
   const shake = shakeOf(level);
   if (reducedMotion()) return highlight(card, shake);
   const strength = nudgeStrength(level);
-  const stopRumble = rumble(card, shake, strength);
+  const stopRumble = shudder(card, shake, strength, 1);
   const stopCracks = crack(card, table, shake, strength);
   return () => {
     stopRumble();
@@ -33,12 +34,34 @@ export function earthquake(
 }
 
 /**
- * The Card shudders fast from side to side, as long as the Holdout's shake and harder with the
- * level: nothing like a Throw's wobble, which tips it over and back. On `translate`, so it adds to
- * the wobble's `transform` if a Throw lands at the same moment.
+ * The earthquake without its cracks, for a Card away from the Table (the Holdout's small Card in
+ * the sidebar): it rumbles as long and as hard as their seat Card, with the amplitude multiplied
+ * by `scale` to suit its size, or with reduced motion is ringed in red as the seat is. Returns a
+ * function that stops it at once.
  */
-function rumble(card: HTMLElement, { ms }: Shake, strength: number) {
-  const px = 2 + strength * 4;
+export function rumble(
+  card: HTMLElement,
+  level: number,
+  scale: number,
+): () => void {
+  const shake = shakeOf(level);
+  if (reducedMotion()) return highlight(card, shake);
+  return shudder(card, shake, nudgeStrength(level), scale);
+}
+
+/**
+ * The Card shudders fast from side to side, as long as the Holdout's shake and harder with the
+ * level, `scale` times as far as a seat Card: nothing like a Throw's wobble, which tips it over
+ * and back. On `translate`, so it adds to the wobble's `transform` if a Throw lands at the same
+ * moment.
+ */
+function shudder(
+  card: HTMLElement,
+  { ms }: Shake,
+  strength: number,
+  scale: number,
+) {
+  const px = (2 + strength * 4) * scale;
   const steps = Math.round(ms / 40);
   const keyframes = Array.from({ length: steps + 1 }, (_, i) => {
     if (i === 0 || i === steps) return { translate: "0 0" };

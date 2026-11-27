@@ -8,6 +8,9 @@ import { cn } from "@/lib/utils";
 import type { VoteMark } from "./lib/vote-marks";
 import { VoteCard } from "./vote-card";
 
+/** Marks each Voter's small Card, for the earthquake to rumble (see Sidebar). */
+export const SMALL_CARD = "data-small-card";
+
 /**
  * Who's in the Room. Each Voter has a little Card at the end of their row: an empty slot until they
  * play, face-down once they have, face-up with their Vote after the Reveal.
@@ -86,7 +89,10 @@ export function ParticipantList({
                 <Crown aria-hidden className="size-3.5" />
               </button>
             )}
-            <span className="ml-auto flex shrink-0 items-center">
+            <span
+              {...{ [SMALL_CARD]: p.id }}
+              className="ml-auto flex shrink-0 items-center"
+            >
               <VoteCard
                 participant={p}
                 revealed={revealed}
