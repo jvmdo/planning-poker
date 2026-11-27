@@ -1,15 +1,16 @@
 import { useEffect, useRef } from "react";
 import type { ParticipantId } from "../shared/protocol";
 import { shake } from "./lib/fun-animations";
-import { nKeyDecision } from "./lib/n-key";
+import { nKeyDecision, type KeyPress } from "./lib/n-key";
 import type { NudgeOffer } from "./lib/nudge-offer";
+import { NUDGE_TAG } from "./nudge-tag";
 
-/** Where typing an "n" means the letter, not a Nudge. */
-const TEXT_FIELD = "input, textarea, select, [contenteditable]";
+/** Form fields, where typing an "n" means the letter, not a Nudge. Editable text is one too. */
+const TEXT_FIELD = "input, textarea, select";
 
 /**
  * The N key: pressing N anywhere on the page Nudges the Holdout when the tag at their seat would
- * let you, and during your cooldown shakes the tag ("can't yet") and sends nothing.
+ * let you, and during your cooldown shakes the tag ("not yet") and sends nothing.
  */
 export function useNKey(
   offer: NudgeOffer | null,
@@ -23,18 +24,10 @@ export function useNKey(
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      const target = event.target;
-      const inField =
-        target instanceof Element &&
-        (target.closest(TEXT_FIELD) !== null ||
-          (target as HTMLElement).isContentEditable);
-      const decision = nKeyDecision(
-        { ...pick(event), inField },
-        latest.current.offer,
-      );
+      const decision = nKeyDecision(keyPressOf(event), latest.current.offer);
       if (decision?.kind === "nudge") latest.current.nudge(decision.to);
-      else if (decision?.kind === "shake") {
-        const tag = document.querySelector<HTMLElement>("[data-nudge-tag]");
+      else if (decision?.kind === "not-yet") {
+        const tag = document.querySelector<HTMLElement>(`[${NUDGE_TAG}]`);
         if (tag) shake(tag);
       }
     }
@@ -43,6 +36,24 @@ export function useNKey(
   }, []);
 }
 
-function pick({ key, ctrlKey, metaKey, altKey, repeat }: KeyboardEvent) {
-  return { key, ctrlKey, metaKey, altKey, repeat };
+/** A key press as the N key reads it. */
+function keyPressOf(event: KeyboardEvent): KeyPress {
+  const { key, ctrlKey, metaKey, altKey, repeat, defaultPrevented } = event;
+  return {
+    key,
+    ctrlKey,
+    metaKey,
+    altKey,
+    repeat,
+    defaultPrevented,
+    inField: isTextField(event.target),
+  };
+}
+
+/** Whether a key press landed where it types: a form field, or text that's really editable. */
+function isTextField(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || target.closest(TEXT_FIELD) !== null)
+  );
 }

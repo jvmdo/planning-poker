@@ -23,6 +23,7 @@ const n: KeyPress = {
   altKey: false,
   repeat: false,
   inField: false,
+  defaultPrevented: false,
 };
 
 describe("the N key", () => {
@@ -55,9 +56,13 @@ describe("the N key", () => {
     expect(nKeyDecision({ ...n, repeat: true }, canNudge)).toBeNull();
   });
 
-  it("shakes the tag and sends nothing during your cooldown", () => {
+  it("is ignored when something on the page already handled the key", () => {
+    expect(nKeyDecision({ ...n, defaultPrevented: true }, canNudge)).toBeNull();
+  });
+
+  it("says not yet, sending nothing, during your cooldown", () => {
     expect(nKeyDecision(n, { holdout: bruno, cooldownFrom: 1_000 })).toEqual({
-      kind: "shake",
+      kind: "not-yet",
     });
   });
 
