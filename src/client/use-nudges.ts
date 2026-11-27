@@ -9,7 +9,12 @@ import {
   type NudgeBurst,
   type Shake,
 } from "./lib/nudge-burst";
-import { playNudgeSound, readyNudgeSound } from "./lib/nudge-sound";
+import {
+  playNudgeSound,
+  playPopUpDing,
+  readyNudgeSound,
+} from "./lib/nudge-sound";
+import { dingsAt } from "./lib/nudge-offer";
 import {
   handCardsOf,
   nudgeHoldout,
@@ -39,7 +44,8 @@ const SHAKING = "nudged";
  * all harder at higher levels. A Nudge that arrives while one is still playing joins it as one burst: it all restarts at the
  * burst's level, and the toast changes in place and is read out once, when the burst is over. A
  * new Round starts a new burst. It all stops at once when your Vote lands or the Round is
- * Revealed. Input keeps working throughout, since only the page's look moves. Returns the burst
+ * Revealed. Input keeps working throughout, since only the page's look moves. Before any of that,
+ * a quiet ding plays the moment someone becomes a Holdout you can Nudge. Returns the burst
  * for everyone else's screen to play as an earthquake at the Holdout's seat (see RoomTable).
  */
 export function useNudges(
@@ -104,6 +110,13 @@ export function useNudges(
   });
 
   useEffect(readyNudgeSound, []);
+
+  /** The snapshot the pop-up ding last looked at, or null before the first one in this Room. */
+  const dingSeen = useRef<RoomSnapshot | null>(null);
+  useEffect(() => {
+    if (snapshot && dingsAt(dingSeen.current, snapshot, myId)) playPopUpDing();
+    dingSeen.current = snapshot;
+  }, [snapshot, myId]);
 
   useEffect(() => {
     if (doneWaiting) {

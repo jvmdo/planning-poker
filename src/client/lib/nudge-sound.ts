@@ -1,5 +1,7 @@
 /**
- * The alarm the Holdout hears when they're Nudged: the app's only sound. It follows the Nudge's
+ * The app's two sounds, both for the Nudge: the pop-up ding that tells everyone who can Nudge that
+ * there's a new Holdout (see `playPopUpDing`), and the alarm the Holdout hears when they're
+ * Nudged. The alarm follows the Nudge's
  * animation beat for beat, and it's meant to sound like a warning, and a bit annoying:
  *
  * - **Shout:** an air horn blast for each comic word, all on one pitch, each word louder and
@@ -59,28 +61,96 @@ export function readyNudgeSound() {
  * or typed on the page) or at all stays silent, without an error: the Nudge goes ahead without it.
  */
 export function playNudgeSound(beats: NudgeBeats): () => void {
-  const ctx = audio();
-  if (!ctx) return () => {};
   let stop = () => {};
   let stopped = false;
-  const start = () => {
+  whenAllowed((ctx) => {
     if (!stopped) stop = scheduleNudgeSound(ctx, ctx.destination, beats);
+  });
+  return () => {
+    stopped = true;
+    stop();
   };
-  if (ctx.state === "running") start();
+}
+
+/**
+ * Plays the pop-up ding: someone has just become a Holdout you can Nudge. Like the alarm, it stays
+ * silent, without an error, in a browser that won't play sound yet or at all.
+ */
+export function playPopUpDing() {
+  whenAllowed((ctx) => schedulePopUpDing(ctx, ctx.destination));
+}
+
+/** Runs `start` with the page's AudioContext once the browser lets it play, soon, or never. */
+function whenAllowed(start: (ctx: AudioContext) => void) {
+  const ctx = audio();
+  if (!ctx) return;
+  if (ctx.state === "running") start(ctx);
   else {
     // Waking it can fail without a click or key press first: then nothing is heard.
     const asked = performance.now();
     ctx
       .resume()
       .then(() => {
-        if (performance.now() - asked < RESUME_WAIT_MS) start();
+        if (performance.now() - asked < RESUME_WAIT_MS) start(ctx);
       })
       .catch(() => {});
   }
-  return () => {
-    stopped = true;
-    stop();
-  };
+}
+
+/** The ding's volume: quiet, well under the alarm's, since it plays for everyone, often. */
+const DING_VOLUME = 0.25;
+
+/**
+ * Schedules the pop-up ding on `ctx`, into `out`: a cartoon "boing-ding", a quick blip swept up,
+ * then a small bell ringing out, under a second in all. Exported for rendering it offline.
+ */
+export function schedulePopUpDing(ctx: BaseAudioContext, out: AudioNode) {
+  const t = ctx.currentTime + 0.01;
+  const master = ctx.createGain();
+  master.gain.value = DING_VOLUME;
+  master.connect(out);
+
+  // The boing: a soft triangle swept up an octave and a half.
+  const boing = ctx.createOscillator();
+  boing.type = "triangle";
+  boing.frequency.setValueAtTime(260, t);
+  boing.frequency.exponentialRampToValueAtTime(900, t + 0.12);
+  boing.connect(
+    pluck(ctx, master, { at: t, peak: 0.8, attack: 0.02, dur: 0.16 }),
+  );
+  boing.start(t);
+  boing.stop(t + 0.18);
+
+  // The ding: a bell's two partials, a fifth apart, ringing out once the boing lands.
+  const ding = t + 0.12;
+  for (const [hz, peak] of [
+    [1320, 0.5],
+    [1980, 0.2],
+  ] as const) {
+    const partial = ctx.createOscillator();
+    partial.type = "sine";
+    partial.frequency.value = hz;
+    partial.connect(
+      pluck(ctx, master, { at: ding, peak, attack: 0.02, dur: 0.58 }),
+    );
+    partial.start(ding);
+    partial.stop(ding + 0.63);
+  }
+}
+
+/** A gain into `out` that rises to `peak` in `attack` seconds and dies away over `dur`. */
+function pluck(
+  ctx: BaseAudioContext,
+  out: AudioNode,
+  o: { at: number; peak: number; attack: number; dur: number },
+) {
+  const g = ctx.createGain();
+  // Exponential ramps can't start from 0: this is silent enough.
+  g.gain.setValueAtTime(0.0001, o.at);
+  g.gain.exponentialRampToValueAtTime(o.peak, o.at + o.attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, o.at + o.dur);
+  g.connect(out);
+  return g;
 }
 
 /**

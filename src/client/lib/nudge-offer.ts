@@ -38,6 +38,24 @@ export function nudgeOfferOf(
 }
 
 /**
+ * Whether the pop-up ding plays as the Room goes from `previous` to `next`: someone has just
+ * become a Holdout you can Nudge. That's a new Holdout, the Holdout changing hands, or an away
+ * Holdout coming back. With no `previous` (the first snapshot after joining or reloading), a
+ * Holdout who was already there isn't news, so it stays quiet.
+ */
+export function dingsAt(
+  previous: Pick<RoomSnapshot, "participants" | "revealed"> | null,
+  next: Pick<RoomSnapshot, "participants" | "revealed">,
+  myId: ParticipantId,
+): boolean {
+  if (!previous) return false;
+  const now = nudgeOfferOf(next, myId, null)?.holdout.id;
+  return (
+    now !== undefined && now !== nudgeOfferOf(previous, myId, null)?.holdout.id
+  );
+}
+
+/**
  * What's left of your cooldown at `now`, for the tag's countdown: whole `seconds`, rounded up, and
  * the `share` of the cooldown still to run, from 1 down to 0, for its draining bar.
  */
