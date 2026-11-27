@@ -102,7 +102,7 @@ export function TableSeat({
       }}
       className={cn(
         "group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 focus-within:z-20 hover:z-20",
-        // The tag is drawn above the seats next to it, and under an open menu.
+        // The tag is drawn above the seats next to it, and under an open menu and the toast.
         offer && "z-[15]",
         open && "z-20",
         !p.connected && "opacity-50",
@@ -115,7 +115,12 @@ export function TableSeat({
         title={cardLabel}
         aria-expanded={nudgeReady ? undefined : open}
         onClick={onCardClick}
-        className="relative grid cursor-pointer rounded-[clamp(6px,0.6vw,11px)] transition-transform outline-none group-hover:scale-110 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className={cn(
+          "relative grid cursor-pointer rounded-[clamp(6px,0.6vw,11px)] transition-transform outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+          // The pulsing ring already invites the click, and grown with the Card it would cover the
+          // tag above and the name below.
+          !nudgeReady && "group-hover:scale-110",
+        )}
       >
         <VoteCard participant={p} revealed={revealed} size="seat" mark={mark} />
         {nudgeReady && (
