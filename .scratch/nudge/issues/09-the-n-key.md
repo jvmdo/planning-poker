@@ -11,10 +11,16 @@ See the spec in this folder: user stories 30 and 31, and the client's **N key** 
 
 **Blocked by:** 08
 
-**Status:** ready-for-agent
+**Status:** closed
 
-- [ ] N Nudges the Holdout when the tag says you can.
-- [ ] Ignored in text fields and with Ctrl, Cmd or Alt.
-- [ ] During your cooldown, N shakes the tag and sends nothing. With reduced motion, it does whatever the menu's shake does then.
-- [ ] Does nothing with no one to Nudge, or when you're the Holdout.
-- [ ] Checked in a browser with bots leaving a Holdout, including typing an "n" in the name field on the join screen and in any dialog with a text field.
+- [x] N Nudges the Holdout when the tag says you can.
+- [x] Ignored in text fields and with Ctrl, Cmd or Alt.
+- [x] During your cooldown, N shakes the tag and sends nothing. With reduced motion, it does whatever the menu's shake does then.
+- [x] Does nothing with no one to Nudge, or when you're the Holdout.
+- [x] Checked in a browser with bots leaving a Holdout, including typing an "n" in the name field on the join screen and in any dialog with a text field.
+
+## Comments
+
+- Accepted after review: N still Nudges while a dialog with no text field is open (the Deck dialog's list of Cards, say). Only text fields, and text that's really editable, take the "n" as a letter.
+- Accepted after review: holding N down sends one Nudge, since the key's repeats are ignored.
+- A key press something on the page has already handled (`defaultPrevented`) is ignored, as the Ghost's arrow keys are.

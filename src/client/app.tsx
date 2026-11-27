@@ -13,6 +13,7 @@ import { ResultBreakdown } from "./result-breakdown";
 import { RoomTable } from "./room-table";
 import { RoundPanel } from "./round-panel";
 import { Sidebar } from "./sidebar";
+import { useNKey } from "./use-n-key";
 import { useNudges } from "./use-nudges";
 import { useRoom } from "./use-room";
 
@@ -67,6 +68,7 @@ export function App({
     dismissGhost,
     moveGhost,
   } = useRoom(identity, roomId, rejoin);
+  useNKey(nudgeOffer, nudge);
   // How the revealed Votes came out, read at the Reveal for the Table, the sidebar and the breakdown.
   const round = useRoundReading(snapshot);
   /** The Table's area, where a Nudge's shout pops out. */
