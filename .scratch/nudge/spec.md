@@ -24,13 +24,13 @@ The vocabulary is defined in the glossary (**Holdout**, **Nudge**, **Voter**, **
 1. As a Participant, I want a Voter to count as the Holdout only when they're the one Voter who hasn't voted in a Round that hasn't been Revealed, so that Nudges are kept for the moment the whole team is waiting on one person.
 2. As a Voter, I want nobody to be able to Nudge me while two or more Voters are still choosing, so that I'm not rushed at the start of a Round.
 3. As a Participant, I want an away Holdout to stay the Holdout but not be Nudgeable, so that the rule matches Auto Reveal and nobody Nudges an empty chair.
-4. As a Holdout, I want to be unable to Nudge myself, so that the button never shows for me.
+4. As a Holdout, I want to be unable to Nudge myself, so that nothing on my screen invites me to.
 
 ### Nudging
 
-5. As a Participant who isn't the Holdout, I want a "Nudge" button on the "waiting on Bruno" line, so that I find it exactly when it makes sense.
+5. As a Participant who isn't the Holdout, I want to Nudge by clicking the Holdout's Card on the Table, so that I can Nudge within a second of someone becoming the Holdout, right where I'm already looking (see stories 27–35).
 6. As an Observer, with or without a Ghost, I want to Nudge too, so that watchers can join the fun.
-7. As a Nudger, I want my button greyed out for about 5 seconds after I Nudge, so that I can't spam the Holdout.
+7. As a Nudger, I want to be unable to Nudge again for about 5 seconds after I Nudge, and to see how long is left, so that I can't spam the Holdout.
 8. As a Participant, I want the cooldown to be mine alone, so that someone else's Nudge never stops me from adding mine.
 
 ### Being Nudged
@@ -63,6 +63,20 @@ The vocabulary is defined in the glossary (**Holdout**, **Nudge**, **Voter**, **
 
 26. As the Holdout, I want my Hand's Cards to hop, my screen to punch towards me and comic words ("psst", "hey", … "VOTE!!!") to pop out over the Table along with the shake, so that a Nudge is funny as well as hard to miss, and points at what I should do.
 
+### Finding the Nudge fast
+
+The point is social pressure: people should Nudge even a Holdout who has been the last Voter for only a second, so that nobody wants to be the Holdout.
+
+27. As a Participant who can Nudge, I want a tag reading "👉 Nudge [N]" to pop up above the Holdout's Card, and the Card to pulse, the moment someone becomes the Holdout, so that I notice it at once.
+28. As a Participant, I want one click on the Holdout's Card or its tag to Nudge them, with no menu in the way while I can Nudge, so that a click on the Holdout always means Nudge.
+29. As a Nudger in my cooldown, I want the tag to turn grey and count down ("⏳ Nudge again in 4s") with a draining bar, and the Holdout's Card to work like any other seat (its Throw menu opens on a new hover or click), so that I can still Throw while I wait.
+30. As a Participant, I want to press N anywhere on the page to Nudge the Holdout, except while typing in a field or holding Ctrl, Cmd or Alt, so that I can Nudge without aiming.
+31. As a Nudger in my cooldown, I want pressing N to shake the tag and send nothing, so that I know why nothing happened.
+32. As a Participant who can Nudge, I want a quiet "boing-ding" when someone becomes a Holdout I can Nudge, so that I notice even if I'm looking elsewhere on the page.
+33. As a screen-reader user, I want the Holdout's Card to be labelled "Nudge Bruno", or "Nudge Bruno again in a moment, or throw something" during my cooldown, so that I can Nudge from the keyboard and know when I can't.
+34. As a Participant on a phone, I want a short tag ("👉 Nudge", "⏳ 4s") drawn above the seats next to it, and a tap area of at least 44 × 44 px, so that I can Nudge on a small screen too.
+35. As a Participant, I want the Holdout's small Card in the sidebar to rumble along with their seat when they're Nudged, so that the sidebar reacts like the Table does.
+
 ## Implementation Decisions
 
 ### Shared contract
@@ -91,7 +105,15 @@ The vocabulary is defined in the glossary (**Holdout**, **Nudge**, **Voter**, **
 
 ### Client
 
-- **Button:** a small "Nudge" button at the end of the "waiting on …" line in the status bar ([round-panel.tsx](../../src/client/round-panel.tsx)). It shows when the Holdout rule names someone other than you who is connected. It's disabled for 5 s after you Nudge, tracked in the browser and matching the Room's cooldown.
+- **Tap to Nudge at the seat** ([table-seat.tsx](../../src/client/table-seat.tsx)), chosen with the prototype on the `prototype/nudge-button` branch, commit `781330d` (variant B2; ticket 08). It replaced a small "Nudge" button at the end of the "waiting on …" line, which is gone. It shows when the Holdout rule names someone other than you who is connected:
+  - **Ready:** a tag above the Holdout's Card reads "👉 Nudge [N]" and pops in, and the Card has a pulsing ring. Clicking the Card or the tag Nudges. Hovering or clicking opens no menu. With reduced motion, the tag keeps its strong colour and nothing pops or pulses.
+  - **Cooldown:** for 5 s after you Nudge (tracked in the browser and matching the Room's cooldown), the tag turns grey and reads "⏳ Nudge again in 4s", with a bar that drains. The Card acts like an ordinary seat: a new hover or click opens the Throw menu, but the focus left on it by your Nudge doesn't.
+  - **Placement:** the tag sits in the seat's layout above the Card, not floating over it, so that the upward menus of bottom seats open above it. While the tag shows, the Holdout's Card sits about 12 px higher. The tag is drawn above the seats next to it.
+  - **During the earthquake:** the tag and the ring stay visible.
+  - **Screen readers:** the tag is hidden from them. The Card's label is "Nudge Bruno" when ready, and "Nudge Bruno again in a moment, or throw something" during the cooldown. The countdown isn't read out.
+  - **Phones (below `sm`):** the tag shortens to "👉 Nudge" and "⏳ 4s", and the seat gets an invisible tap area of at least 44 × 44 px. Desktop comes first, so phones get nothing more than that.
+- **N key** (ticket 09): Nudges the Holdout from anywhere on the page, when the tag would let you. It's ignored while typing in a field and when Ctrl, Cmd or Alt is held. During your cooldown it shakes the tag and sends nothing. With no one to Nudge it does nothing.
+- **Pop-up ding** (ticket 10): a short, quiet, synthesised "boing-ding" plays for everyone who can Nudge, at the moment someone becomes a Holdout they can Nudge. That includes the Holdout changing hands and an away Holdout coming back. It doesn't play on joining or reloading a Room where a Holdout already exists, never plays for an away Holdout, and the Holdout never hears it. Same Web Audio approach as the alarm, failing silently.
 - **One Nudge on screen at a time per browser:** a Nudge that arrives while one is still playing raises it to the new level and restarts its timer instead of queueing. The names of everyone in the burst are collected for the toast.
 - **Holdout's screen:** the whole page shakes (a CSS animation on the page's root). Its amplitude and length scale with the level: roughly a small 0.5 s jitter at level 1 up to a violent ~1.5 s shake at level 5. Pointer and keyboard input keep working throughout. The shake stops at once when your own Vote lands or the Round is Revealed.
 - **Round the shake** ([holdout-nudge.ts](../../src/client/lib/holdout-nudge.ts)), chosen with the prototype on the `prototype/holdout-nudge` branch (ticket 06). All three grow with the level, play on top of the shake, and stop at once when your own Vote lands or the Round is Revealed:
@@ -105,6 +127,7 @@ The vocabulary is defined in the glossary (**Holdout**, **Nudge**, **Voter**, **
 
   It's synthesised with the Web Audio API, so there's no sound file and nothing copied from MSN. It's louder at higher levels, restarts with the animation when a burst grows, and stops with it. If the browser refuses to play audio, the Nudge goes ahead silently.
 - **Earthquake at the seat:** on every other screen, the Holdout's seat Card rumbles (a fast side-to-side shudder, distinct from a Throw's wobble), and a few jagged cracks spread across the Table from that seat and fade. Cracks get longer and more numerous with the level. The cracks are our own simple drawing in the app's ink colour.
+- **Earthquake in the sidebar** (ticket 11): the Holdout's small Card in the sidebar (expanded or collapsed) rumbles with their seat Card, for the same length and level, with the amplitude scaled down to its size. Everyone but the Holdout sees it. It has no cracks, and with reduced motion it's the red ring instead. It stops when the Holdout's Vote lands or the Round is Revealed. The sidebar stays display-only: there's nothing to click to Nudge and no ready-state pulse.
 - **Toasts:** the existing notice toast.
   - The Holdout sees "Ana sent you a Nudge!".
   - The sender sees "You Nudged Bruno".
@@ -131,7 +154,8 @@ The vocabulary is defined in the glossary (**Holdout**, **Nudge**, **Voter**, **
 
   Prior art: the existing Reaction, Throw and burst-limit tests in `src/server/room.test.ts`.
 - **The merging of a burst** (names and level for the toast) as a small pure client module, unit-tested like `vote-marks`.
-- **No socket adapter or UI tests**, as for the rest of the app. The shake, alarm, earthquake, toasts and reduced motion are checked in a browser with several Participants (the `browser-check` skill), plus bot Voters in the scenario script who leave one Voter as Holdout.
+- **When the ding plays**, as a small pure client function of the previous and the next snapshot (and who you are), unit-tested: someone becomes a Holdout you can Nudge; the Holdout changes hands; an away Holdout comes back; not on the first snapshot after joining or reloading; never for an away Holdout or for yourself.
+- **No socket adapter or UI tests**, as for the rest of the app. The tag, the N key, the ding, the sidebar's rumble, the shake, alarm, earthquake, toasts and reduced motion are checked in a browser with several Participants (the `browser-check` skill), plus bot Voters in the scenario script who leave one Voter as Holdout.
 
 ## Out of Scope
 
@@ -139,10 +163,14 @@ The vocabulary is defined in the glossary (**Holdout**, **Nudge**, **Voter**, **
 - Nudging when two or more Voters haven't voted, or Nudging anyone who isn't the Holdout.
 - Queueing a Nudge for an away Holdout to receive when they're back.
 - A mute setting, or turning Nudges off for yourself. If wanted later, it's a per-browser switch in the sidebar like the theme.
-- Nudging from the seat Card's menu or from a Ghost. The button on the waiting line is the only way.
+- Nudging from the seat Card's menu, from a Ghost or from the sidebar. Clicking the Holdout's seat Card (or its tag) and the N key are the only ways. The sidebar only echoes the earthquake.
+- A button on the "waiting on …" line. It was the first design and was removed in favour of the seat.
+- A warning to the Holdout that they can now be Nudged. The Nudge itself is the lesson.
+- Moving the tag over the Card on phones, or anything else for phones beyond short labels and a bigger tap area.
 - MSN's actual sound or artwork.
 
 ## Further Notes
 
-- The waiting line is replaced by "Reconnecting…" or the "Facilitator left" message while either applies, so the Nudge button is hidden then too. That's accepted.
+- Where the Nudge lives was chosen with the prototype on branch `prototype/nudge-button` (commit `781330d`, never merged). The variants were A, a button under the seat's name tag; B, click the Card; B2, B plus the tag, cooldown countdown, menu during the cooldown, N key and ding; C, a bigger status-bar button; D, a big button in the Table's middle; and E, a floating button in the Room's corner. **B2 won.** In the prototype, D overflowed at phone width and E covered the bottom seat on a phone.
+- A phone-width check of B2 (360 and 390 px, 4–8 Voters) found the tag hidden behind neighbouring name tags with 8 Voters, covering the centre count on side seats, and running 6–13 px off the screen on a right-side seat at 360 px. Short labels, drawing the tag above the seats next to it, and the tap area are the accepted, cheap answer.
 - "Nudge" was used informally in the Ghosts work for pushing a Ghost aside when every vent is taken (`src/shared/ghost.ts`, the vents ticket). Rename it there (for example to "shift aside") so **Nudge** means only this feature.
