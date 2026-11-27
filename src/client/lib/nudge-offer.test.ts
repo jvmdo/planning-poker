@@ -133,10 +133,11 @@ describe("what's left of your cooldown", () => {
 });
 
 describe("the pop-up ding", () => {
-  const room = (participants: ParticipantView[], revealed = false) => ({
-    participants,
-    revealed,
-  });
+  const room = (
+    participants: ParticipantView[],
+    revealed = false,
+    roomId = "a1b2c3",
+  ) => ({ roomId, participants, revealed });
 
   it("plays when the last other Voter is left", () => {
     expect(
@@ -181,6 +182,16 @@ describe("the pop-up ding", () => {
 
   it("stays quiet on the first snapshot after joining or reloading, with a Holdout already there", () => {
     expect(dingsAt(null, room(brunoHoldsOut), "ana")).toBe(false);
+  });
+
+  it("stays quiet on the first snapshot in another Room, with a Holdout already there", () => {
+    expect(
+      dingsAt(
+        room([voter("ana", true), voter("bruno", false), voter("caio", false)]),
+        room(brunoHoldsOut, false, "d4e5f6"),
+        "ana",
+      ),
+    ).toBe(false);
   });
 
   it("stays quiet while the same Holdout holds out", () => {

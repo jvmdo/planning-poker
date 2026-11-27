@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import type { ParticipantId, RoomSnapshot } from "../shared/protocol";
+import type { ParticipantId, RoomId, RoomSnapshot } from "../shared/protocol";
 import {
   addNudge,
   burstNotice,
@@ -14,7 +14,7 @@ import {
   playPopUpDing,
   readyNudgeSound,
 } from "./lib/nudge-sound";
-import { dingsAt } from "./lib/nudge-offer";
+import { dingsAt, type DingView } from "./lib/nudge-offer";
 import {
   handCardsOf,
   nudgeHoldout,
@@ -41,15 +41,17 @@ const SHAKING = "nudged";
  * Every Nudge in the Room: a toast for everyone saying who Nudged whom, and, when you're the
  * Holdout, your whole page shakes, your Hand hops, the page punches towards you and comic words
  * pop out (see holdout-nudge.ts), with an alarm following it beat for beat (see nudge-sound.ts),
- * all harder at higher levels. A Nudge that arrives while one is still playing joins it as one burst: it all restarts at the
- * burst's level, and the toast changes in place and is read out once, when the burst is over. A
- * new Round starts a new burst. It all stops at once when your Vote lands or the Round is
+ * all harder at higher levels. A Nudge that arrives while one is still playing joins it as one
+ * burst: it all restarts at the burst's level, and the toast changes in place and is read out
+ * once, when the burst is over. A new Round starts a new burst. It all stops at once when your Vote lands or the Round is
  * Revealed. Input keeps working throughout, since only the page's look moves. Before any of that,
  * a quiet ding plays the moment someone becomes a Holdout you can Nudge. Returns the burst
  * for everyone else's screen to play as an earthquake at the Holdout's seat (see RoomTable).
  */
 export function useNudges(
   snapshot: RoomSnapshot | null,
+  /** The Room the snapshot is from. */
+  roomId: RoomId | null,
   myId: ParticipantId,
   showNotice: (text: string, options: { quiet: true }) => void,
   speakNotice: (text: string) => void,
@@ -111,12 +113,13 @@ export function useNudges(
 
   useEffect(readyNudgeSound, []);
 
-  /** The snapshot the pop-up ding last looked at, or null before the first one in this Room. */
-  const dingSeen = useRef<RoomSnapshot | null>(null);
+  /** The snapshot the pop-up ding last looked at, and its Room, or null before the first one. */
+  const dingSeen = useRef<DingView | null>(null);
   useEffect(() => {
-    if (snapshot && dingsAt(dingSeen.current, snapshot, myId)) playPopUpDing();
-    dingSeen.current = snapshot;
-  }, [snapshot, myId]);
+    const seen = snapshot && roomId !== null ? { ...snapshot, roomId } : null;
+    if (seen && dingsAt(dingSeen.current, seen, myId)) playPopUpDing();
+    dingSeen.current = seen;
+  }, [snapshot, roomId, myId]);
 
   useEffect(() => {
     if (doneWaiting) {

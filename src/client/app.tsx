@@ -77,6 +77,7 @@ export function App({
   const handStrip = useRef<HTMLDivElement>(null);
   const playingNudge = useNudges(
     snapshot,
+    roomId,
     identity.id,
     showNotice,
     speakNotice,

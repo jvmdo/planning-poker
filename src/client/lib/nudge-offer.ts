@@ -3,6 +3,7 @@ import { holdoutOf } from "../../shared/holdout.js";
 import type {
   ParticipantId,
   ParticipantView,
+  RoomId,
   RoomSnapshot,
 } from "../../shared/protocol.js";
 
@@ -47,18 +48,24 @@ export function nudgeOfferOf(
   return holdout ? { holdout, cooldownFrom } : null;
 }
 
+/** A snapshot as the pop-up ding reads it, with the Room it came from. */
+export type DingView = Pick<RoomSnapshot, "participants" | "revealed"> & {
+  roomId: RoomId;
+};
+
 /**
  * Whether the pop-up ding plays as the Room goes from `previous` to `next`: someone has just
  * become a Holdout you can Nudge. That's a new Holdout, the Holdout changing hands, or an away
- * Holdout coming back. With no `previous` (the first snapshot after joining or reloading), a
- * Holdout who was already there isn't news, so it stays quiet.
+ * Holdout coming back. With no `previous` from the same Room (the first snapshot after joining,
+ * reloading or moving to another Room), a Holdout who was already there isn't news, so it stays
+ * quiet.
  */
 export function dingsAt(
-  previous: Pick<RoomSnapshot, "participants" | "revealed"> | null,
-  next: Pick<RoomSnapshot, "participants" | "revealed">,
+  previous: DingView | null,
+  next: DingView,
   myId: ParticipantId,
 ): boolean {
-  if (!previous) return false;
+  if (!previous || previous.roomId !== next.roomId) return false;
   const now = nudgeOfferOf(next, myId, null)?.holdout.id;
   return (
     now !== undefined && now !== nudgeOfferOf(previous, myId, null)?.holdout.id
