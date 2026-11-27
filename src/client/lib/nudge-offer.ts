@@ -21,6 +21,16 @@ export interface NudgeOffer {
 }
 
 /**
+ * Whether you're cooling down after your last Nudge, rather than able to Nudge now. The one place
+ * that tells the two apart, for the tag, the seat, the Table and the N key.
+ */
+export function coolingDown<Offer extends Pick<NudgeOffer, "cooldownFrom">>(
+  offer: Offer,
+): offer is Offer & { cooldownFrom: number } {
+  return offer.cooldownFrom !== null;
+}
+
+/**
  * The Nudge on offer, or null when there's no one you could Nudge: the Holdout rule names nobody,
  * names you, or names someone who's away. It's offered during your cooldown too, which
  * `cooldownFrom` tells apart.

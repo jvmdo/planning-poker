@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import { cooldownLeft } from "./lib/nudge-offer";
+import { cooldownLeft, coolingDown, type NudgeOffer } from "./lib/nudge-offer";
+
+/** Marks the tag, for whatever needs to find it on the page (see useNKey). */
+export const NUDGE_TAG = "data-nudge-tag";
 
 /** How often the countdown and its bar move on. */
 const TICK_MS = 100;
@@ -9,22 +12,22 @@ const TICK_MS = 100;
  * The tag above the Holdout's seat Card, while you could Nudge them: "👉 Nudge [N]", popping in,
  * when you can; during your cooldown, a grey "⏳ Nudge again in 4s" with a bar that drains. Below
  * `sm` it shortens to "👉 Nudge" and "⏳ 4s". Hidden from screen readers, since the Card's label
- * says it all. `data-nudge-tag` marks it for whatever needs to find it on the page.
+ * says it all.
  */
 export function NudgeTag({
-  cooldownFrom,
+  offer,
   onClick,
 }: {
-  /** When your cooldown started, or null when you can Nudge. */
-  cooldownFrom: number | null;
+  /** The Nudge on offer at this seat: whether you can Nudge now, or are cooling down. */
+  offer: Pick<NudgeOffer, "cooldownFrom">;
   onClick: () => void;
 }) {
-  const ready = cooldownFrom === null;
+  const ready = !coolingDown(offer);
   return (
     // Not a button: the Card is the control, and the tag only widens what a click lands on.
     <span
       aria-hidden
-      data-nudge-tag
+      {...{ [NUDGE_TAG]: "" }}
       onClick={onClick}
       className={cn(
         "font-display border-ink relative flex cursor-pointer items-center overflow-hidden rounded-full border-2 px-2 text-xs font-semibold whitespace-nowrap select-none",
@@ -33,15 +36,15 @@ export function NudgeTag({
           : "bg-card text-muted-foreground tabular-nums",
       )}
     >
-      {ready ? (
+      {coolingDown(offer) ? (
+        <Countdown cooldownFrom={offer.cooldownFrom} />
+      ) : (
         <>
           👉 Nudge
           <kbd className="border-ink/60 bg-background/50 ml-1 hidden rounded border px-1 font-mono text-[0.85em] leading-tight sm:inline">
             N
           </kbd>
         </>
-      ) : (
-        <Countdown cooldownFrom={cooldownFrom} />
       )}
     </span>
   );

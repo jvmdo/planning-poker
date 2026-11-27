@@ -4,7 +4,7 @@ import type {
   RoomSnapshot,
 } from "../shared/protocol";
 import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { rumble } from "./lib/earthquake";
@@ -14,6 +14,7 @@ import { ParticipantList, SMALL_CARD } from "./participant-list";
 import { RoleToggle } from "./role-toggle";
 import { ThemeSwitch } from "./theme-switch";
 import type { PlayingNudge } from "./use-nudges";
+import { usePlayingNudgeEffect } from "./use-playing-nudge-effect";
 import { VoteCard } from "./vote-card";
 
 /** Below this window width the sidebar starts collapsed, to leave the table room. */
@@ -198,10 +199,8 @@ function CollapsedVoters({
 /**
  * While a burst of Nudges plays, the Holdout's small Card in the sidebar (expanded or collapsed)
  * rumbles along with their seat Card on the Table: as long and as hard, scaled to its size, with no
- * cracks, and ringed in red instead under reduced motion. Not on the Holdout's own screen, which
- * shakes instead. It restarts at the burst's level each time it grows, and stops at once when the
- * Holdout's Vote lands or the Round is Revealed, as the seat's does. Display only: nothing here
- * Nudges.
+ * cracks, and ringed in red instead under reduced motion. It starts, restarts and stops as the
+ * seat's earthquake does (see usePlayingNudgeEffect). Display only: nothing here Nudges.
  */
 function useSmallCardRumble(
   sidebar: RefObject<HTMLElement | null>,
@@ -209,23 +208,14 @@ function useSmallCardRumble(
   snapshot: RoomSnapshot,
   myId: ParticipantId,
 ) {
-  const stop = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    if (!nudge || nudge.to === myId) return;
-    const card = sidebar.current?.querySelector<HTMLElement>(
-      `[${SMALL_CARD}="${CSS.escape(nudge.to)}"]`,
-    );
-    if (!card) return;
-    stop.current?.();
-    stop.current = rumble(card, nudge.level, SMALL_CARD_RUMBLE);
-  }, [sidebar, nudge, myId]);
-
-  const holdoutAnswered =
-    snapshot.revealed ||
-    !!snapshot.participants.find((p) => p.id === nudge?.to)?.hasVoted;
-  useEffect(() => {
-    if (holdoutAnswered) stop.current?.();
-  }, [holdoutAnswered]);
-  useEffect(() => () => stop.current?.(), []);
+  usePlayingNudgeEffect(
+    nudge,
+    snapshot,
+    myId,
+    (holdout) =>
+      sidebar.current?.querySelector<HTMLElement>(
+        `[${SMALL_CARD}="${CSS.escape(holdout)}"]`,
+      ) ?? null,
+    (card, level) => rumble(card, level, SMALL_CARD_RUMBLE),
+  );
 }

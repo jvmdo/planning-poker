@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, type FocusEvent } from "react";
 import type { FunEvent } from "../shared/fun";
 import type { ParticipantView } from "../shared/protocol";
 import { cn } from "@/lib/utils";
 import type { VoteMark } from "./lib/vote-marks";
-import type { NudgeOffer } from "./lib/nudge-offer";
+import { coolingDown, type NudgeOffer } from "./lib/nudge-offer";
 import { FunMenu, type FunItem } from "./fun-menu";
 import { NudgeTag } from "./nudge-tag";
 import { VoteCard } from "./vote-card";
@@ -26,14 +26,13 @@ export function TableSeat({
   top,
   menu,
   menuLabel,
-  cardLabel,
   open,
   onToggle,
   onHover,
   onClose,
   onSent,
   cardRef,
-  nudge,
+  offer,
   onNudge,
 }: {
   participant: ParticipantView;
@@ -45,7 +44,6 @@ export function TableSeat({
   top: number;
   menu: FunItem[];
   menuLabel: string;
-  cardLabel: string;
   open: boolean;
   onToggle: () => void;
   onHover: () => void;
@@ -54,12 +52,19 @@ export function TableSeat({
   onSent: (event: FunEvent) => void;
   cardRef: (element: HTMLButtonElement | null) => void;
   /** Set on the Holdout's seat while you could Nudge them: when your cooldown started, or null. */
-  nudge: Pick<NudgeOffer, "cooldownFrom"> | null;
+  offer: Pick<NudgeOffer, "cooldownFrom"> | null;
   onNudge: () => void;
 }) {
   // Seats in the bottom half open their menu upwards, the rest downwards.
   const menuAbove = top > 60;
-  const nudgeReady = nudge !== null && nudge.cooldownFrom === null;
+  const nudgeReady = offer !== null && !coolingDown(offer);
+  const cardLabel = offer
+    ? nudgeReady
+      ? `Nudge ${p.name}`
+      : `Nudge ${p.name} again in a moment, or throw something`
+    : isMe
+      ? "Your Card: send a Reaction"
+      : `Throw something at ${p.name}`;
   /**
    * The hover and the focus left on the seat when your cooldown began, which don't open the menu.
    * Each is forgotten once the pointer or the focus leaves or comes back.
@@ -68,10 +73,14 @@ export function TableSeat({
   const [wasReady, setWasReady] = useState(nudgeReady);
   if (wasReady !== nudgeReady) {
     setWasReady(nudgeReady);
-    if (!nudgeReady && nudge) setStale({ hover: true, focus: true });
+    if (!nudgeReady && offer) setStale({ hover: true, focus: true });
   }
   const freshHover = () => setStale((s) => ({ ...s, hover: false }));
-  const freshFocus = () => setStale((s) => ({ ...s, focus: false }));
+  /** A focus moving in from outside the seat, or out of it, is a fresh one. */
+  const freshFocus = (event: FocusEvent<HTMLLIElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget))
+      setStale((s) => ({ ...s, focus: false }));
+  };
   const onCardClick = nudgeReady ? onNudge : onToggle;
 
   return (
@@ -84,12 +93,8 @@ export function TableSeat({
         onHover();
       }}
       onMouseLeave={freshHover}
-      onFocus={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) freshFocus();
-      }}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) freshFocus();
-      }}
+      onFocus={freshFocus}
+      onBlur={freshFocus}
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
         onClose();
@@ -98,14 +103,12 @@ export function TableSeat({
       className={cn(
         "group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 focus-within:z-20 hover:z-20",
         // The tag is drawn above the seats next to it, and under an open menu.
-        nudge && "z-[15]",
+        offer && "z-[15]",
         open && "z-20",
         !p.connected && "opacity-50",
       )}
     >
-      {nudge && (
-        <NudgeTag cooldownFrom={nudge.cooldownFrom} onClick={onCardClick} />
-      )}
+      {offer && <NudgeTag offer={offer} onClick={onCardClick} />}
       <button
         ref={cardRef}
         aria-label={cardLabel}
@@ -122,7 +125,7 @@ export function TableSeat({
           />
         )}
       </button>
-      {nudge && (
+      {offer && (
         // Below sm, the seat's tap area is at least 44 × 44 px, centred on the tag and the Card.
         <span
           aria-hidden

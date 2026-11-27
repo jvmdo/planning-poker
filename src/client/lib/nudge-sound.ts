@@ -1,8 +1,8 @@
 /**
  * The app's two sounds, both for the Nudge: the pop-up ding that tells everyone who can Nudge that
  * there's a new Holdout (see `playPopUpDing`), and the alarm the Holdout hears when they're
- * Nudged. The alarm follows the Nudge's
- * animation beat for beat, and it's meant to sound like a warning, and a bit annoying:
+ * Nudged. The alarm follows the Nudge's animation beat for beat, and it's meant to sound like a
+ * warning, and a bit annoying:
  *
  * - **Shout:** an air horn blast for each comic word, all on one pitch, each word louder and
  *   harsher than the last; only the last word, long enough to settle, slides into tune.

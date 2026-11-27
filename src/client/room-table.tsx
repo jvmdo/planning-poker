@@ -13,20 +13,21 @@ import {
 } from "../shared/fun";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { TablePoint } from "../shared/ghost";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { earthquake } from "./lib/earthquake";
 import { floatReaction, flyThrow } from "./lib/fun-animations";
+import { coolingDown, type NudgeOffer } from "./lib/nudge-offer";
 import { seatLayout } from "./lib/seat-layout";
 import type { RoundReading } from "./lib/vote-marks";
-import { GhostLayer } from "./ghost-layer";
 import type { FunItem } from "./fun-menu";
+import { GhostLayer } from "./ghost-layer";
+import type { PendingCommand } from "./pending";
 import { TableSeat } from "./table-seat";
 import { useFunEvents } from "./use-fun-events";
 import type { PlayingNudge } from "./use-nudges";
-import type { NudgeOffer } from "./lib/nudge-offer";
-import type { PendingCommand } from "./pending";
+import { usePlayingNudgeEffect } from "./use-playing-nudge-effect";
 import { Waiting as Spinner } from "./waiting";
-import { Button } from "@/components/ui/button";
 
 /** Leaves room round the Table for the seats, which sit half outside its edge. */
 const ROOM_AROUND_TABLE =
@@ -109,7 +110,8 @@ export function RoomTable({
   // when your next cooldown begins.
   if (
     openMenu?.on === "seat" &&
-    nudgeOffer?.cooldownFrom === null &&
+    nudgeOffer &&
+    !coolingDown(nudgeOffer) &&
     openMenu.id === nudgeOffer.holdout.id
   )
     setOpenMenu(null);
@@ -123,8 +125,6 @@ export function RoomTable({
   const ghosts = useRef(new Map<ParticipantId, HTMLElement>());
   const watching = useRef<HTMLParagraphElement>(null);
   const table = useRef<HTMLDivElement>(null);
-  /** Stops the earthquake playing at a Holdout's seat, if one is. */
-  const stopEarthquake = useRef<(() => void) | null>(null);
   /** When a click outside the seats last closed a menu: that click does nothing else. */
   const closedMenuAt = useRef(-Infinity);
 
@@ -160,25 +160,17 @@ export function RoomTable({
     if (event.from !== myId) play(event);
   });
 
-  // A burst of Nudges is an earthquake at the Holdout's seat, except on their own screen, which
-  // shakes instead. Each time the burst grows, it starts again at the burst's level, never stacked.
-  useEffect(() => {
-    if (!nudge || nudge.to === myId) return;
-    const card = cards.current.get(nudge.to);
-    if (!card || !table.current) return;
-    stopEarthquake.current?.();
-    stopEarthquake.current = earthquake(card, table.current, nudge.level);
-  }, [nudge, myId]);
-
-  // It stops at once when the Holdout's Vote lands or the Round is Revealed, as their shake does,
-  // and when the Table goes.
-  const holdoutAnswered =
-    snapshot.revealed ||
-    !!snapshot.participants.find((p) => p.id === nudge?.to)?.hasVoted;
-  useEffect(() => {
-    if (holdoutAnswered) stopEarthquake.current?.();
-  }, [holdoutAnswered]);
-  useEffect(() => () => stopEarthquake.current?.(), []);
+  // A burst of Nudges is an earthquake at the Holdout's seat.
+  usePlayingNudgeEffect(
+    nudge,
+    snapshot,
+    myId,
+    (holdout) => {
+      const card = cards.current.get(holdout);
+      return card && table.current ? { card, table: table.current } : null;
+    },
+    ({ card, table }, level) => earthquake(card, table, level),
+  );
 
   // A menu opened by a click closes on a click anywhere outside a seat or Ghost.
   useEffect(() => {
@@ -257,7 +249,6 @@ export function RoomTable({
         <ul aria-label="Voters">
           {seats.map(({ participant: p, x, y }) => {
             const isMe = p.id === myId;
-            const nudge = nudgeOffer?.holdout.id === p.id ? nudgeOffer : null;
             return (
               <TableSeat
                 key={p.id}
@@ -269,16 +260,7 @@ export function RoomTable({
                 top={100 * y}
                 menu={menuFor(p)}
                 menuLabel={isMe ? "Reactions" : `Throw at ${p.name}`}
-                cardLabel={
-                  nudge
-                    ? nudge.cooldownFrom === null
-                      ? `Nudge ${p.name}`
-                      : `Nudge ${p.name} again in a moment, or throw something`
-                    : isMe
-                      ? "Your Card: send a Reaction"
-                      : `Throw something at ${p.name}`
-                }
-                nudge={nudge}
+                offer={nudgeOffer?.holdout.id === p.id ? nudgeOffer : null}
                 onNudge={() => onNudge(p.id)}
                 open={openAt("seat") === p.id}
                 onToggle={() => toggleMenu(p.id, "seat")}
