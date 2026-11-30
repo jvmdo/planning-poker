@@ -36,6 +36,7 @@ import {
   rememberedRoomSettings,
   rememberRoomSettings,
 } from "./lib/room-settings";
+import { roomSettingsOf } from "../shared/room-settings";
 import { connectTo, socket } from "./lib/socket";
 import { nudgeOfferOf } from "./lib/nudge-offer";
 import { ghostComeback } from "./ghost-comeback";
@@ -199,11 +200,7 @@ export function useRoom(
       );
       setPendingCommand((pending) => settlePendingCommand(pending, next));
       // Whoever's join creates this Room again, should the server forget it, brings these back.
-      if (roomId !== null)
-        rememberRoomSettings(roomId, {
-          deck: next.deck,
-          autoReveal: next.autoReveal,
-        });
+      if (roomId !== null) rememberRoomSettings(roomId, roomSettingsOf(next));
       const me = findParticipant(next, identity.id);
       // You come back to this Room, after your grace period or a restart, in the role it last showed.
       if (me && roomId !== null && roleIn(loadIdentity(), roomId) !== me.role)

@@ -93,8 +93,8 @@ export function createRooms(): Rooms {
       if (rooms.size >= MAX_ROOMS) {
         return { ok: false, reason: "server-full" };
       }
-      const remembered = toRoomSettings(settings);
-      const room = createRoom(remembered);
+      const validSettings = toRoomSettings(settings);
+      const room = createRoom(validSettings);
       const result = room.join(id, name, role);
       if (!result.ok) return result;
       rooms.set(roomId, room);
@@ -107,7 +107,7 @@ export function createRooms(): Rooms {
       return {
         ok: true,
         room,
-        broughtBack: !sameRoomSettings(remembered, DEFAULT_ROOM_SETTINGS),
+        broughtBack: !sameRoomSettings(validSettings, DEFAULT_ROOM_SETTINGS),
       };
     },
 

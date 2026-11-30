@@ -31,6 +31,14 @@ export function toRoomSettings(value: unknown): RoomSettings {
   };
 }
 
+/** Just the Room settings of `value`, such as a snapshot or a remembered Room. */
+export function roomSettingsOf({
+  deck,
+  autoReveal,
+}: RoomSettings): RoomSettings {
+  return { deck, autoReveal };
+}
+
 export function sameRoomSettings(a: RoomSettings, b: RoomSettings): boolean {
   return sameDeck(a.deck, b.deck) && a.autoReveal === b.autoReveal;
 }

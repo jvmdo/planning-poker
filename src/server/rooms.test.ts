@@ -279,6 +279,66 @@ describe("bringing back a Room's settings", () => {
     expect(joined).toMatchObject({ ok: true, broughtBack: false });
   });
 
+  function settingsOfRoomCreatedWith(settings: unknown) {
+    const joined = createRooms().join(
+      "team-alpha",
+      "ana-id",
+      "Ana",
+      "voter",
+      settings,
+    );
+    if (!joined.ok) throw new Error("the join should succeed");
+    const { deck, autoReveal } = joined.room.snapshotFor("ana-id");
+    return { deck, autoReveal };
+  }
+
+  it("takes the Deck by the same rule as a Deck change: sorted, without duplicates", () => {
+    expect(
+      settingsOfRoomCreatedWith({ deck: [8, 3, 3, 1], autoReveal: false }).deck,
+    ).toEqual([1, 3, 8]);
+  });
+
+  it.each([
+    ["a Card out of range", [1, 2, 100]],
+    ["too few Cards", [5]],
+    ["not a list", "1,2,3"],
+    ["missing", undefined],
+  ])(
+    "creates the Room with the default Deck, keeping Auto Reveal, when the Deck is %s",
+    (_, deck) => {
+      expect(settingsOfRoomCreatedWith({ deck, autoReveal: false })).toEqual({
+        deck: DEFAULT_DECK,
+        autoReveal: false,
+      });
+    },
+  );
+
+  it.each([
+    ["not a boolean", "false"],
+    ["missing", undefined],
+  ])(
+    "creates the Room with Auto Reveal on, keeping the Deck, when Auto Reveal is %s",
+    (_, autoReveal) => {
+      expect(
+        settingsOfRoomCreatedWith({ deck: [1, 2, 3], autoReveal }),
+      ).toEqual({ deck: [1, 2, 3], autoReveal: true });
+    },
+  );
+
+  it.each([
+    ["null", null],
+    ["a number", 3],
+    ["a list", [1, 2, 3]],
+  ])(
+    "creates the Room as a new Room is when the settings are %s",
+    (_, settings) => {
+      expect(settingsOfRoomCreatedWith(settings)).toEqual({
+        deck: DEFAULT_DECK,
+        autoReveal: true,
+      });
+    },
+  );
+
   it("leaves no Room behind when the join bringing them is refused", () => {
     const rooms = createRooms();
 

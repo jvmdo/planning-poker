@@ -49,7 +49,10 @@ import {
   type GhostView,
 } from "../shared/ghost.js";
 import { holdoutOf } from "../shared/holdout.js";
-import { toRoomSettings } from "../shared/room-settings.js";
+import {
+  DEFAULT_ROOM_SETTINGS,
+  type RoomSettings,
+} from "../shared/room-settings.js";
 import { AUTO_REVEAL_DELAY_MS, GRACE_PERIOD_MS } from "../shared/protocol.js";
 
 /**
@@ -207,11 +210,12 @@ function resultOf(votes: Iterable<Card>): number {
 }
 
 /**
- * A new Room, with the Room settings a browser remembered for it (ADR 0003). They're untrusted
- * input: each one missing or not valid is a new Room's instead.
+ * A new Room, with the Room settings a browser remembered for it (ADR 0003), already validated, or
+ * a new Room's.
  */
-export function createRoom(remembered?: unknown): Room {
-  const settings = toRoomSettings(remembered);
+export function createRoom(
+  settings: RoomSettings = DEFAULT_ROOM_SETTINGS,
+): Room {
   const participants = new Map<ParticipantId, Participant>();
   let facilitatorId: ParticipantId | null = null;
   const votes = new Map<ParticipantId, Card>();

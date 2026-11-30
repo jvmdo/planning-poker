@@ -1,6 +1,7 @@
 import type { RoomId } from "../../shared/protocol";
 import { parseRoomId } from "../../shared/room-id";
 import {
+  roomSettingsOf,
   sameRoomSettings,
   toRoomSettings,
   type RoomSettings,
@@ -9,12 +10,12 @@ import {
 /** Not in the Identity: Room settings are the Room's, not who this browser is. */
 const STORAGE_KEY = "planning-poker:room-settings";
 /** How many Rooms this browser remembers the settings of, the most recently seen kept. */
-const MAX_ROOMS = 20;
+const MAX_REMEMBERED_ROOMS = 20;
 
-type Remembered = { room: RoomId } & RoomSettings;
+type RememberedRoom = { room: RoomId } & RoomSettings;
 
 /** What's stored, the latest Room first. Nothing when storage is refused or unreadable. */
-function load(): Remembered[] {
+function load(): RememberedRoom[] {
   try {
     const stored: unknown = JSON.parse(
       localStorage.getItem(STORAGE_KEY) ?? "[]",
@@ -22,10 +23,12 @@ function load(): Remembered[] {
     if (!Array.isArray(stored)) return [];
     return stored
       .flatMap((entry: unknown) => {
-        const room = parseRoomId((entry as Partial<Remembered> | null)?.room);
+        const room = parseRoomId(
+          (entry as Partial<RememberedRoom> | null)?.room,
+        );
         return room ? [{ room, ...toRoomSettings(entry) }] : [];
       })
-      .slice(0, MAX_ROOMS);
+      .slice(0, MAX_REMEMBERED_ROOMS);
   } catch {
     return [];
   }
@@ -37,7 +40,7 @@ function load(): Remembered[] {
  */
 export function rememberedRoomSettings(roomId: RoomId): RoomSettings | null {
   const entry = load().find(({ room }) => room === roomId);
-  return entry ? { deck: entry.deck, autoReveal: entry.autoReveal } : null;
+  return entry ? roomSettingsOf(entry) : null;
 }
 
 /** Remembers `settings` as `roomId`'s, making it the latest Room seen. */
@@ -50,10 +53,10 @@ export function rememberRoomSettings(
   // Every snapshot comes here: one that changes nothing writes nothing.
   if (latest?.room === roomId && sameRoomSettings(latest, settings)) return;
   const others = stored.filter(({ room }) => room !== roomId);
-  const next = [
-    { room: roomId, deck: settings.deck, autoReveal: settings.autoReveal },
-    ...others,
-  ].slice(0, MAX_ROOMS);
+  const next = [{ room: roomId, ...roomSettingsOf(settings) }, ...others].slice(
+    0,
+    MAX_REMEMBERED_ROOMS,
+  );
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
