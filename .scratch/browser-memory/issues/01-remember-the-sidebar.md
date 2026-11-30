@@ -11,11 +11,16 @@ Out of scope: separate choices for narrow and wide windows; syncing a click to o
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** closed
 
-- [ ] Collapse, reload: still collapsed, at any width.
-- [ ] Expand in a window under 1280 px, reload: still expanded.
-- [ ] A browser that never clicked: collapsed under 1280 px, expanded above, as before.
-- [ ] Another Room in the same browser opens with the same choice.
-- [ ] Storage blocked: works as before, no error in the console.
-- [ ] Checked in a browser at phone and desktop widths.
+- [x] Collapse, reload: still collapsed, at any width.
+- [x] Expand in a window under 1280 px, reload: still expanded.
+- [x] A browser that never clicked: collapsed under 1280 px, expanded above, as before.
+- [x] Another Room in the same browser opens with the same choice.
+- [x] Storage blocked: works as before, no error in the console.
+- [x] Checked in a browser at phone and desktop widths.
+
+## Comments
+
+- The choice lives in `src/client/lib/sidebar-choice.ts` (key `planning-poker:sidebar`, `"collapsed"` or `"expanded"`); `COLLAPSE_BELOW_PX` moved there from `sidebar.tsx`.
+- Found while checking, not fixed here: the join screen is wider than a 390 px phone (475 px) and scrolls 49 px sideways to show the focused name field. The scroll is still there once the Room opens. Before this ticket the collapsed sidebar fit the screen and hid it; with an expanded sidebar remembered on a phone, a reload now opens with the sidebar's left edge cut off by 49 px.

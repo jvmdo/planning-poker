@@ -8,6 +8,7 @@ import { useRef, useState, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { rumble, type Swing } from "./lib/earthquake";
+import { rememberCollapsed, startsCollapsed } from "./lib/sidebar-choice";
 import { withMarkLabel, type RoundReading } from "./lib/vote-marks";
 import { Logo } from "./logo";
 import { ParticipantList, SMALL_CARD } from "./participant-list";
@@ -16,9 +17,6 @@ import { ThemeSwitch } from "./theme-switch";
 import type { PlayingNudge } from "./use-nudges";
 import { usePlayingNudgeEffect } from "./use-playing-nudge-effect";
 import { VoteCard } from "./vote-card";
-
-/** Below this window width the sidebar starts collapsed, to leave the table room. */
-const COLLAPSE_BELOW_PX = 1280;
 
 /**
  * How far a small Card swings as it rumbles: at least 3 px, so even a single Nudge shows on a Card
@@ -55,8 +53,8 @@ export function Sidebar({
 }) {
   const aside = useRef<HTMLElement>(null);
   useSmallCardRumble(aside, nudge, snapshot, myId);
-  const [collapsed, setCollapsed] = useState(
-    () => window.innerWidth < COLLAPSE_BELOW_PX,
+  const [collapsed, setCollapsed] = useState(() =>
+    startsCollapsed(window.innerWidth),
   );
   const toggleLabel = collapsed ? "Expand the sidebar" : "Collapse the sidebar";
   const toggle = (
@@ -64,7 +62,10 @@ export function Sidebar({
       aria-label={toggleLabel}
       title={toggleLabel}
       aria-expanded={!collapsed}
-      onClick={() => setCollapsed((c) => !c)}
+      onClick={() => {
+        rememberCollapsed(!collapsed);
+        setCollapsed(!collapsed);
+      }}
       className="text-muted-foreground hover:text-foreground rounded-md p-1"
     >
       {collapsed ? (
