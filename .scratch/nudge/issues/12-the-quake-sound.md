@@ -25,14 +25,22 @@ The verdict: **B, layered.** As in the prototype's `RECIPES.B` (commit `b103556`
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** closed
 
 - [x] A variant and a stacking mode picked with the prototype; this ticket updated with the verdict and set to `ready-for-agent`.
-- [ ] Everyone but the Holdout hears it, once per Nudge, timed to the earthquake's rumble, cracks and fade.
-- [ ] Each Nudge layers its own sound on the ones still playing, through one limiter.
-- [ ] Fades out when the Holdout's Vote lands or the Round is Revealed.
-- [ ] A refused or suspended audio context fails silently.
-- [ ] The spec's client section gets a **Quake sound** bullet.
-- [ ] Checked in a browser with the Nudging bots, with and without reduced motion, the seat on and off screen.
-- [ ] Heard on the human's desktop browser with the Nudging bots.
-- [ ] Signed off by the human.
+- [x] Everyone but the Holdout hears it, once per Nudge, timed to the earthquake's rumble, cracks and fade.
+- [x] Each Nudge layers its own sound on the ones still playing, through one limiter.
+- [x] Fades out when the Holdout's Vote lands or the Round is Revealed.
+- [x] A refused or suspended audio context fails silently.
+- [x] The spec's client section gets a **Quake sound** bullet.
+- [x] Checked in a browser with the Nudging bots, with and without reduced motion, the seat on and off screen.
+- [x] Heard on the human's desktop browser with the Nudging bots.
+- [x] Signed off by the human.
+
+## Comments
+
+- The sound is in `src/client/lib/quake-sound.ts`, played from the Nudge handler in `use-nudges.ts` for every Nudge not at you, through the alarm's AudioContext (`whenAllowed` in `nudge-sound.ts`), so a refused or suspended context stays silent the way the alarm does. Its timings are `quakeBeats` in `nudge-burst.ts`, with unit tests, next to the cracks' numbers (`CRACK_SPREAD_MS`, `CRACK_FADE_MS`, `cracksOf`, `earthquakeMsOf`), which `earthquake.ts` now reads from there too.
+- The prototype's ×1.7 trim for B is folded into the volume: 0.26 at level 1 up to 0.77 at the top. The human then halved it twice: 0.065 up to 0.1925.
+- In a browser on the built app, with 5 bot Observers Nudging a bot Holdout 250 ms apart: an Observer's page and a Voter who had voted each started 5 quakes, layered, through one limiter, and no page errors. When the Holdout voted, all 5 faded. The Holdout's own page played the alarm and no quake. The same with reduced motion at phone width (390 px).
+- The seat being off screen wasn't set up in the browser: the sound is played from the Nudge event, with no look-up on the page, so where the seat is can't stop it.
+- **For a human:** listen with `npx tsx scripts/nudgers.ts <room>` and a bot Holdout (`scripts/scenarios.ts <room> --holdout`), watching as an Observer: at level 1, at a full 1→5 burst, and on a phone, where the rumble's low end may vanish. Click the page once first: browsers only play sound after a click or key press.

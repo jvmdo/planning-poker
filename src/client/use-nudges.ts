@@ -4,6 +4,7 @@ import {
   addNudge,
   burstNotice,
   nudgeBeats,
+  quakeBeats,
   SHAKE_CYCLE_MS,
   shakeOf,
   type NudgeBurst,
@@ -15,6 +16,7 @@ import {
   readyNudgeSound,
 } from "./lib/nudge-sound";
 import { dingsAt, type DingView } from "./lib/nudge-offer";
+import { playQuakeSound, stopQuakeSounds } from "./lib/quake-sound";
 import {
   handCardsOf,
   nudgeHoldout,
@@ -45,8 +47,9 @@ const SHAKING = "nudged";
  * burst: it all restarts at the burst's level, and the toast changes in place and is read out
  * once, when the burst is over. A new Round starts a new burst. It all stops at once when your Vote lands or the Round is
  * Revealed. Input keeps working throughout, since only the page's look moves. Before any of that,
- * a quiet ding plays the moment someone becomes a Holdout you can Nudge. Returns the burst
- * for everyone else's screen to play as an earthquake at the Holdout's seat (see RoomTable).
+ * a quiet ding plays the moment someone becomes a Holdout you can Nudge. Everyone but the Holdout
+ * hears each Nudge as a quake (see quake-sound.ts), layered on any still playing. Returns the
+ * burst for everyone else's screen to play as an earthquake at the Holdout's seat (see RoomTable).
  */
 export function useNudges(
   snapshot: RoomSnapshot | null,
@@ -96,6 +99,8 @@ export function useNudges(
       setPlaying(null);
       speakNotice(text);
     }, shake.ms);
+    // Everyone else hears each Nudge land, on top of the ones still playing.
+    if (event.to !== myId) playQuakeSound(quakeBeats(next.level));
     if (event.to === myId && !doneWaiting) {
       startShaking(shake);
       stopHoldoutNudge.current?.();
@@ -121,6 +126,15 @@ export function useNudges(
     dingSeen.current = seen;
   }, [snapshot, roomId, myId]);
 
+  // The quake stops with the earthquake: when the Holdout's Vote lands or the Round is Revealed.
+  const holdoutAnswered =
+    !!snapshot &&
+    (snapshot.revealed ||
+      !!snapshot.participants.find((p) => p.id === playing?.to)?.hasVoted);
+  useEffect(() => {
+    if (holdoutAnswered) stopQuakeSounds();
+  }, [holdoutAnswered]);
+
   useEffect(() => {
     if (doneWaiting) {
       stopShaking();
@@ -136,6 +150,7 @@ export function useNudges(
       stopShaking();
       stopHoldoutNudge.current?.();
       stopNudgeSound.current?.();
+      stopQuakeSounds();
     },
     [],
   );

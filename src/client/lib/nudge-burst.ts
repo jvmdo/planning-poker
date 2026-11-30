@@ -176,3 +176,46 @@ export function nudgeBeats(level: number, cards: number): NudgeBeats {
     shakeMs: shakeOf(level).ms,
   };
 }
+
+/** How long the earthquake's cracks take to spread across the Table. */
+export const CRACK_SPREAD_MS = 450;
+/** How long they take to fade, once they've spread and the seat's shake is over. */
+export const CRACK_FADE_MS = 700;
+
+/** How many cracks the earthquake at the Holdout's seat draws at `level`: 3, up to 6 at the top. */
+export function cracksOf(level: number): number {
+  return 3 + Math.round(nudgeStrength(level) * 3);
+}
+
+/** How long the earthquake at `level` lasts, until its cracks have faded. */
+export function earthquakeMsOf(level: number): number {
+  return Math.max(shakeOf(level).ms, CRACK_SPREAD_MS) + CRACK_FADE_MS;
+}
+
+/**
+ * The moments the earthquake at the Holdout's seat hits at `level`, in ms from its start, for the
+ * quake sound to follow: the length of the seat's shake, a rip for each crack as they spread, and
+ * when the cracks have faded.
+ */
+export interface QuakeBeats {
+  level: number;
+  shakeMs: number;
+  ripsMs: number[];
+  endMs: number;
+}
+
+/** The rips all land while the cracks draw fastest, early in their spread. */
+const RIPS_LAND_WITHIN_MS = 280;
+
+export function quakeBeats(level: number): QuakeBeats {
+  const cracks = cracksOf(level);
+  return {
+    level,
+    shakeMs: shakeOf(level).ms,
+    ripsMs: Array.from(
+      { length: cracks },
+      (_, i) => (i * RIPS_LAND_WITHIN_MS) / cracks,
+    ),
+    endMs: earthquakeMsOf(level),
+  };
+}

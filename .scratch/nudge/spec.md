@@ -128,6 +128,12 @@ The point is social pressure: people should Nudge even a Holdout who has been th
   It's synthesised with the Web Audio API, so there's no sound file and nothing copied from MSN. It's louder at higher levels, restarts with the animation when a burst grows, and stops with it. If the browser refuses to play audio, the Nudge goes ahead silently.
 - **Earthquake at the seat:** on every other screen, the Holdout's seat Card rumbles (a fast side-to-side shudder, distinct from a Throw's wobble), and a few jagged cracks spread across the Table from that seat and fade. Cracks get longer and more numerous with the level. The cracks are our own simple drawing in the app's ink colour.
 - **Earthquake in the sidebar** (ticket 11): the Holdout's small Card in the sidebar (expanded or collapsed) rumbles with their seat Card, for the same length and level, swinging at least 3 px so even one Nudge shows on so small a Card. Everyone but the Holdout sees it. It has no cracks, and with reduced motion it's the red ring instead. It stops when the Holdout's Vote lands or the Round is Revealed. The sidebar stays display-only: there's nothing to click to Nudge and no ready-state pulse.
+- **Quake sound** ([quake-sound.ts](../../src/client/lib/quake-sound.ts)), chosen with the prototype on the `prototype/nudge-quake-sound` branch (variant B, layered; ticket 12). Everyone but the Holdout hears it with the earthquake, whatever's on their page, and the Holdout keeps the alarm. Where the alarm is a bit annoying, this is the sender's payoff, meant to be satisfying:
+  - **Impact:** a low thud as the Nudge lands.
+  - **Rumble:** a low rumble with gravel crunching in it, as long as the seat's shake, dying away as the cracks fade, so it ends with them.
+  - **Rips:** a quick, crisp paper tear for each crack as they spread.
+
+  Each Nudge plays its own on top of any still playing, so a burst piles up, through one limiter so it never clips. It's quieter than the alarm, louder at higher levels, plays with reduced motion too, and fades out when the Holdout's Vote lands or the Round is Revealed. Synthesised with the Web Audio API through the alarm's AudioContext; silent if the browser refuses audio.
 - **Toasts:** the existing notice toast.
   - The Holdout sees "Ana sent you a Nudge!".
   - The sender sees "You Nudged Bruno".

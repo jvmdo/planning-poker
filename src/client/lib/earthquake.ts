@@ -6,12 +6,17 @@
  * The Holdout's small Card in the sidebar rumbles along, without cracks (see `rumble`).
  */
 import { reducedMotion } from "./fun-animations";
-import { nudgeStrength, shakeOf, type Shake } from "./nudge-burst";
+import {
+  CRACK_FADE_MS,
+  CRACK_SPREAD_MS,
+  cracksOf,
+  earthquakeMsOf,
+  nudgeStrength,
+  shakeOf,
+  type Shake,
+} from "./nudge-burst";
 
 const SVG = "http://www.w3.org/2000/svg";
-/** How long the cracks take to spread, then to fade once they've stayed a moment. */
-const SPREAD_MS = 450;
-const FADE_MS = 700;
 
 /**
  * Starts the earthquake at `card`, a seat on `table` (the oval, whose shape clips the cracks).
@@ -23,10 +28,10 @@ export function earthquake(
   level: number,
 ): () => void {
   const shake = shakeOf(level);
-  if (reducedMotion()) return highlight(card, shake);
+  if (reducedMotion()) return highlight(card, level);
   const strength = nudgeStrength(level);
   const stopRumble = shudder(card, shake, strength, SEAT_SWING);
-  const stopCracks = crack(card, table, shake, strength);
+  const stopCracks = crack(card, table, level);
   return () => {
     stopRumble();
     stopCracks();
@@ -45,7 +50,7 @@ export function rumble(
   swing: Swing,
 ): () => void {
   const shake = shakeOf(level);
-  if (reducedMotion()) return highlight(card, shake);
+  if (reducedMotion()) return highlight(card, level);
   return shudder(card, shake, nudgeStrength(level), swing);
 }
 
@@ -91,13 +96,13 @@ const HIGHLIGHTED = "nudge-highlight";
  * With reduced motion, the Card is ringed in red instead, without moving, for as long as its
  * cracks would stay and fade.
  */
-function highlight(card: HTMLElement, { ms }: Shake) {
+function highlight(card: HTMLElement, level: number) {
   card.classList.add(HIGHLIGHTED);
   const stop = () => {
     clearTimeout(timer);
     card.classList.remove(HIGHLIGHTED);
   };
-  const timer = setTimeout(stop, Math.max(ms, SPREAD_MS) + FADE_MS);
+  const timer = setTimeout(stop, earthquakeMsOf(level));
   return stop;
 }
 
@@ -111,12 +116,9 @@ interface Point {
  * out, stay a moment, and fade. They're drawn under the seats and the Table's middle, inside the
  * oval, so they never reach the Hand or the toast.
  */
-function crack(
-  card: HTMLElement,
-  table: HTMLElement,
-  { ms }: Shake,
-  strength: number,
-) {
+function crack(card: HTMLElement, table: HTMLElement, level: number) {
+  const { ms } = shakeOf(level);
+  const strength = nudgeStrength(level);
   const box = table.getBoundingClientRect();
   const cardBox = card.getBoundingClientRect();
   const from = {
@@ -126,7 +128,7 @@ function crack(
   const centre = { x: box.width / 2, y: box.height / 2 };
   const inwards = Math.atan2(centre.y - from.y, centre.x - from.x);
   const reach = Math.min(box.width, box.height);
-  const count = 3 + Math.round(strength * 3);
+  const count = cracksOf(level);
 
   const layer = document.createElement("div");
   layer.setAttribute("aria-hidden", "true");
@@ -162,15 +164,15 @@ function crack(
     line.style.strokeDasharray = String(length);
     animations.push(
       line.animate([{ strokeDashoffset: length }, { strokeDashoffset: 0 }], {
-        duration: SPREAD_MS,
+        duration: CRACK_SPREAD_MS,
         easing: "cubic-bezier(0.2, 0.9, 0.3, 1)",
         fill: "both",
       }),
     );
   }
   const fading = layer.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: FADE_MS,
-    delay: Math.max(ms, SPREAD_MS),
+    duration: CRACK_FADE_MS,
+    delay: Math.max(ms, CRACK_SPREAD_MS),
     easing: "ease-in",
     fill: "forwards",
   });

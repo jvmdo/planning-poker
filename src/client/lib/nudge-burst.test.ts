@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   addNudge,
   burstNotice,
+  cracksOf,
+  earthquakeMsOf,
   hopWavesOf,
   nudgeBeats,
   nudgeStrength,
   punchesOf,
+  quakeBeats,
   shakeOf,
   shoutOf,
   type NudgeBurst,
@@ -228,5 +231,33 @@ describe("the beats the alarm follows", () => {
 
   it("has no hops without a Hand", () => {
     expect(nudgeBeats(5, 0).hopsMs).toEqual([]);
+  });
+});
+
+describe("the earthquake at the seat", () => {
+  it("draws 3 cracks at level 1, up to 6 at the top level, and no more past it", () => {
+    expect([1, 2, 3, 4, 5, 9].map(cracksOf)).toEqual([3, 4, 5, 5, 6, 6]);
+  });
+
+  it("lasts until its cracks have faded, 700 ms after the shake", () => {
+    expect(earthquakeMsOf(1)).toBe(500 + 700);
+    expect(earthquakeMsOf(5)).toBe(1500 + 700);
+  });
+});
+
+describe("the quake sound's beats", () => {
+  it("rumbles as long as the seat's shake and ends as the cracks finish fading", () => {
+    expect(quakeBeats(1)).toMatchObject({ shakeMs: 500, endMs: 1200 });
+    expect(quakeBeats(5)).toMatchObject({ shakeMs: 1500, endMs: 2200 });
+  });
+
+  it("rips once per crack, from the start, while the cracks are still spreading", () => {
+    for (const level of [1, 2, 3, 4, 5]) {
+      const { ripsMs } = quakeBeats(level);
+      expect(ripsMs).toHaveLength(cracksOf(level));
+      expect(ripsMs[0]).toBe(0);
+      expect(ripsMs.every((ms) => ms < 450)).toBe(true);
+      expect([...ripsMs].sort((a, b) => a - b)).toEqual(ripsMs);
+    }
   });
 });

@@ -1,8 +1,10 @@
 /**
- * The app's two sounds, both for the Nudge: the pop-up ding that tells everyone who can Nudge that
- * there's a new Holdout (see `playPopUpDing`), and the alarm the Holdout hears when they're
- * Nudged. The alarm follows the Nudge's animation beat for beat, and it's meant to sound like a
- * warning, and a bit annoying:
+ * Two of the Nudge's sounds: the pop-up ding that tells everyone who can Nudge that there's a new
+ * Holdout (see `playPopUpDing`), and the alarm the Holdout hears when they're Nudged. The third,
+ * what everyone else hears, is in quake-sound.ts, played through the same AudioContext.
+ *
+ * The alarm follows the Nudge's animation beat for beat, and it's meant to sound like a warning,
+ * and a bit annoying:
  *
  * - **Shout:** an air horn blast for each comic word, all on one pitch, each word louder and
  *   harsher than the last; only the last word, long enough to settle, slides into tune.
@@ -80,8 +82,11 @@ export function playPopUpDing() {
   whenAllowed((ctx) => schedulePopUpDing(ctx, ctx.destination));
 }
 
-/** Runs `start` with the page's AudioContext once the browser lets it play, soon, or never. */
-function whenAllowed(start: (ctx: AudioContext) => void) {
+/**
+ * Runs `start` with the page's AudioContext once the browser lets it play, soon, or never. The
+ * quake sound (see quake-sound.ts) plays through it too.
+ */
+export function whenAllowed(start: (ctx: AudioContext) => void) {
   const ctx = audio();
   if (!ctx) return;
   if (ctx.state === "running") start(ctx);
