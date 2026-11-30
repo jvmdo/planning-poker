@@ -1,10 +1,10 @@
+import { cn } from "@/lib/utils";
 import { useState, type FocusEvent } from "react";
 import type { FunEvent } from "../shared/fun";
 import type { ParticipantView } from "../shared/protocol";
-import { cn } from "@/lib/utils";
-import type { VoteMark } from "./lib/vote-marks";
-import { coolingDown, type NudgeOffer } from "./lib/nudge-offer";
 import { FunMenu, type FunItem } from "./fun-menu";
+import { coolingDown, type NudgeOffer } from "./lib/nudge-offer";
+import type { VoteMark } from "./lib/vote-marks";
 import { NudgeTag } from "./nudge-tag";
 import { VoteCard } from "./vote-card";
 
@@ -148,7 +148,7 @@ export function TableSeat({
             !stale.focus && "group-focus-within:block",
             !stale.hover && "group-hover:block",
             open && "block",
-            menuAbove ? "bottom-full pb-2" : "top-full pt-2",
+            menuAbove ? "bottom-full pb-3" : "top-full pt-0.5",
           )}
         >
           <FunMenu items={menu} label={menuLabel} onSent={onSent} />

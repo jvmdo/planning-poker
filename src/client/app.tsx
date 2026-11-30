@@ -1,14 +1,14 @@
+import { cn } from "@/lib/utils";
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { RoomId } from "../shared/protocol";
 import { randomRoomId } from "../shared/room-id";
-import { cn } from "@/lib/utils";
 import { CardHand } from "./card-hand";
 import { JoinScreen } from "./join-screen";
 import { loadIdentity } from "./lib/identity";
 import { shareLinkOf, shortRoomId, showInAddressBar } from "./lib/page-room";
-import { NoticeToast } from "./notice-toast";
 import { useRoundReading } from "./lib/vote-marks";
+import { NoticeToast } from "./notice-toast";
 import { ResultBreakdown } from "./result-breakdown";
 import { RoomTable } from "./room-table";
 import { RoundPanel } from "./round-panel";
@@ -148,7 +148,7 @@ export function App({
   const showsHand = !snapshot.revealed && me.role === "voter";
 
   return (
-    <div className="flex h-svh">
+    <div className="flex h-svh overflow-y-clip">
       <Sidebar
         snapshot={snapshot}
         round={round}
