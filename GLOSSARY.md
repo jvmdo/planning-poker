@@ -73,6 +73,10 @@ _Avoid_: Flip, show
 A Room setting under which the Round Reveals itself a few seconds after every Voter has voted, counting Voters who are away but still in the Room. A Voter joining in those seconds stops it, and it waits while the Room has no Facilitator. Rooms start with it on.
 _Avoid_: Automatic reveal, instant reveal
 
+**Room settings**:
+The Deck and Auto Reveal of a Room: what its Facilitator chooses, the same for everyone in it. A Room created again under the same Room ID comes back with the Room settings the Participant creating it last saw there.
+_Avoid_: Config, preferences (what one Participant chooses for their own screen, such as the theme)
+
 **Holdout**:
 The only Voter who hasn't voted yet in a Round that hasn't been Revealed. A Voter who is away can still be the Holdout.
 _Avoid_: Blocker, straggler, last voter
