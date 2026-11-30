@@ -114,7 +114,7 @@ Something silly a Participant tosses at another Voter's Card or at someone else'
 _Avoid_: Mock, attack, poke
 
 **Nudge**:
-Shaking the Holdout's whole screen for a moment to hurry them up, which any other Participant can do. The more people Nudge the same Holdout, the harder it shakes. Everyone sees it happen at the Holdout's seat. It changes nothing in the Round, and a Holdout who is away can't be Nudged.
+Shaking the Holdout's whole screen for a moment to hurry them up, which any other Participant can do. The more people Nudge the same Holdout, the harder it shakes. Everyone sees and hears it happen at the Holdout's seat. It changes nothing in the Round, and a Holdout who is away can't be Nudged.
 _Avoid_: Shake, buzz, poke
 
 **Ghost**:
