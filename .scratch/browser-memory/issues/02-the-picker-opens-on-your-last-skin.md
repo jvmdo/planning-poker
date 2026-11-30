@@ -9,13 +9,13 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** closed
 
-- [ ] Bring out a Ghost in a Skin, vent it, reload: no Ghost comes out, and the picker opens on that Skin.
-- [ ] Vent in one Room, open another as an Observer: no Ghost comes out, the picker opens on that Skin.
-- [ ] Not vented, reload: the Ghost comes back by itself in its Skin, as today.
-- [ ] Re-dressing the Ghost updates the last Skin.
-- [ ] A fresh browser: the picker opens on a random Skin.
-- [ ] An Identity stored before this change loads with its Skin kept, in `identity.test.ts`.
-- [ ] `ghost-comeback.test.ts` and `identity.test.ts` pass, with tests for the split.
-- [ ] Checked in a browser.
+- [x] Bring out a Ghost in a Skin, vent it, reload: no Ghost comes out, and the picker opens on that Skin.
+- [x] Vent in one Room, open another as an Observer: no Ghost comes out, the picker opens on that Skin.
+- [x] Not vented, reload: the Ghost comes back by itself in its Skin, as today.
+- [x] Re-dressing the Ghost updates the last Skin.
+- [x] A fresh browser: the picker opens on a random Skin.
+- [x] An Identity stored before this change loads with its Skin kept, in `identity.test.ts`.
+- [x] `ghost-comeback.test.ts` and `identity.test.ts` pass, with tests for the split.
+- [x] Checked in a browser.

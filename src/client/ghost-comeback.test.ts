@@ -1,9 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { ParticipantView } from "../shared/protocol.js";
 import { ghostComeback } from "./ghost-comeback.js";
+import { type Identity, vented, wearing } from "./lib/identity.js";
 
 const coralNinja = { fabric: "coral-stripes", disguise: "ninja" } as const;
 const mintPlain = { fabric: "mint-dots", disguise: "none" } as const;
+/** A browser that never brought out a Ghost. */
+const fresh: Identity = {
+  id: "me",
+  name: "Ana",
+  lastRoom: null,
+  ghost: null,
+  lastSkin: null,
+  observerIn: [],
+};
 
 function me(overrides: Partial<ParticipantView> = {}): ParticipantView {
   return {
@@ -72,6 +82,22 @@ describe("bringing back the Ghost this browser remembers", () => {
     expect(gone).toEqual({ summon: null, tried: false });
     expect(ghostComeback(gone.tried, me(), coralNinja, null).summon).toEqual(
       coralNinja,
+    );
+  });
+
+  it("summons nothing once the Ghost is vented, though its last Skin is kept", () => {
+    const identity = vented(wearing(fresh, coralNinja));
+    expect(identity.lastSkin).toEqual(coralNinja);
+    expect(ghostComeback(false, me(), identity.ghost, null)).toEqual({
+      summon: null,
+      tried: false,
+    });
+  });
+
+  it("summons it in the Skin it was re-dressed in", () => {
+    const identity = wearing(wearing(fresh, coralNinja), mintPlain);
+    expect(ghostComeback(false, me(), identity.ghost, null).summon).toEqual(
+      mintPlain,
     );
   });
 });

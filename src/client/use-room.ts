@@ -27,6 +27,8 @@ import {
   loadIdentity,
   roleIn,
   updateIdentity,
+  vented,
+  wearing,
   withRoleIn,
   type Identity,
 } from "./lib/identity";
@@ -454,7 +456,8 @@ export function useRoom(
 
   /**
    * Brings out your Ghost in `skin`, as an Observer, or re-dresses it if it's out. Either shows at
-   * once, before the server answers. This browser remembers it, in every Room, until it's put away.
+   * once, before the server answers. This browser brings it back by itself, in every Room, until it's
+   * vented, and the picker opens on it.
    */
   function wearSkin(skin: Skin) {
     if (!canSend()) return;
@@ -462,16 +465,16 @@ export function useRoom(
     if (me?.ghost) socket.emit("dressGhost", skin);
     else socket.emit("summonGhost", skin, roll);
     setPendingGhost({ skin, roll });
-    updateIdentity((stored) => ({ ...stored, ghost: skin }));
+    updateIdentity((stored) => wearing(stored, skin));
   }
 
   /**
-   * Puts your Ghost away down a vent, back to the Watching line, at once. This browser forgets it,
-   * so it no longer comes back.
+   * Puts your Ghost away down a vent, back to the Watching line, at once. It no longer comes back
+   * by itself, but the picker still opens on its Skin.
    */
   function dismissGhost() {
     if (!canSend()) return;
-    updateIdentity((stored) => ({ ...stored, ghost: null }));
+    updateIdentity(vented);
     socket.emit("dismissGhost");
     setPendingGhost("away");
     showNotice("Folded and vented. Nobody suspects a thing.");

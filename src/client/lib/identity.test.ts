@@ -3,11 +3,14 @@ import {
   loadIdentity,
   roleIn,
   updateIdentity,
+  vented,
   withRoleIn,
+  wearing,
 } from "./identity.js";
 
 const KEY = "planning-poker:identity";
 const coralNinja = { fabric: "coral-stripes", disguise: "ninja" } as const;
+const mintPlain = { fabric: "mint-dots", disguise: "none" } as const;
 
 /** A browser's storage, as plain as `localStorage`. */
 function fakeStorage(entries: Record<string, string> = {}) {
@@ -78,6 +81,65 @@ describe("the Ghost a browser remembers", () => {
       },
     });
     expect(loadIdentity().ghost).toBeNull();
+  });
+});
+
+describe("the last Skin a browser's Ghost wore", () => {
+  beforeEach(() => vi.stubGlobal("localStorage", fakeStorage()));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is none for a new browser", () => {
+    expect(loadIdentity().lastSkin).toBeNull();
+  });
+
+  it("is the Skin a Ghost is brought out in, and it comes back by itself in it", () => {
+    updateIdentity((stored) => wearing(stored, coralNinja));
+    expect(loadIdentity()).toMatchObject({
+      ghost: coralNinja,
+      lastSkin: coralNinja,
+    });
+  });
+
+  it("is the Skin a Ghost is re-dressed in", () => {
+    updateIdentity((stored) => wearing(stored, coralNinja));
+    updateIdentity((stored) => wearing(stored, mintPlain));
+    expect(loadIdentity()).toMatchObject({
+      ghost: mintPlain,
+      lastSkin: mintPlain,
+    });
+  });
+
+  it("is kept after venting, though the Ghost no longer comes back by itself", () => {
+    updateIdentity((stored) => wearing(stored, coralNinja));
+    updateIdentity(vented);
+    expect(loadIdentity()).toMatchObject({
+      ghost: null,
+      lastSkin: coralNinja,
+    });
+  });
+
+  it("is the remembered Ghost's Skin for an identity stored before it was kept", () => {
+    storing({ id: "p1", name: "Ana", lastRoom: null, ghost: coralNinja });
+    expect(loadIdentity()).toMatchObject({
+      ghost: coralNinja,
+      lastSkin: coralNinja,
+    });
+  });
+
+  it("is none for an identity stored before it was kept, with no Ghost remembered", () => {
+    storing({ id: "p1", name: "Ana", lastRoom: null, ghost: null });
+    expect(loadIdentity().lastSkin).toBeNull();
+  });
+
+  it("is none when what's stored isn't a Skin", () => {
+    storing({
+      id: "p1",
+      name: "Ana",
+      lastRoom: null,
+      ghost: null,
+      lastSkin: { fabric: "tartan", disguise: "ninja" },
+    });
+    expect(loadIdentity().lastSkin).toBeNull();
   });
 });
 

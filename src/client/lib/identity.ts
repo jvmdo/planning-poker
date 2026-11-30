@@ -21,10 +21,15 @@ export interface Identity {
   /** The last Room joined, which `/` goes back to. Null after leaving it, or before joining one. */
   lastRoom: RoomId | null;
   /**
-   * The Skin this browser's Ghost comes out in whenever it's an Observer without one, in every
-   * Room. Null when no Ghost is wanted: never picked, or put away down the vent since.
+   * The Skin this browser's Ghost comes back in by itself whenever it's an Observer without one, in
+   * every Room. Null when no Ghost is wanted: never picked, or vented since.
    */
   ghost: Skin | null;
+  /**
+   * The Skin this browser's Ghost was last brought out or dressed in, in any Room, kept after
+   * venting it. The Ghost picker opens on it. Null before any Ghost was brought out.
+   */
+  lastSkin: Skin | null;
   /**
    * The Rooms this browser is an Observer in, the latest first. It comes back to them as an
    * Observer after its grace period runs out or a server restart, and joins any other Room as a Voter.
@@ -40,15 +45,23 @@ export function loadIdentity(): Identity {
     if (isStoredIdentity(stored)) {
       // Stored before Rooms had IDs (with `inRoom`), it names no Room: the join screen shows once.
       const lastRoom = parseRoomId(stored.lastRoom);
-      const ghost = isSkin(stored.ghost)
-        ? { fabric: stored.ghost.fabric, disguise: stored.ghost.disguise }
-        : null;
+      const ghost = storedSkin(stored.ghost);
+      // Stored before the last Skin was kept, the remembered Ghost's Skin is the last one worn.
+      const lastSkin =
+        "lastSkin" in stored ? storedSkin(stored.lastSkin) : ghost;
       const observerIn = Array.isArray(stored.observerIn)
         ? stored.observerIn
             .flatMap((room) => parseRoomId(room) ?? [])
             .slice(0, MAX_OBSERVER_ROOMS)
         : [];
-      return { id: stored.id, name: stored.name, lastRoom, ghost, observerIn };
+      return {
+        id: stored.id,
+        name: stored.name,
+        lastRoom,
+        ghost,
+        lastSkin,
+        observerIn,
+      };
     }
   } catch {
     // Unreadable storage: start over with a fresh identity.
@@ -58,6 +71,7 @@ export function loadIdentity(): Identity {
     name: "",
     lastRoom: null,
     ghost: null,
+    lastSkin: null,
     observerIn: [],
   };
   saveIdentity(identity);
@@ -96,12 +110,29 @@ export function withRoleIn(
   return { ...identity, observerIn };
 }
 
+/** The identity, its Ghost brought out or dressed in `skin`: it comes back by itself in it. */
+export function wearing(identity: Identity, skin: Skin): Identity {
+  return { ...identity, ghost: skin, lastSkin: skin };
+}
+
+/** The identity, its Ghost vented: it no longer comes back by itself, and its last Skin is kept. */
+export function vented(identity: Identity): Identity {
+  return { ...identity, ghost: null };
+}
+
+function storedSkin(value: unknown): Skin | null {
+  return isSkin(value)
+    ? { fabric: value.fabric, disguise: value.disguise }
+    : null;
+}
+
 function isStoredIdentity(value: unknown): value is Pick<
   Identity,
   "id" | "name"
 > & {
   lastRoom?: unknown;
   ghost?: unknown;
+  lastSkin?: unknown;
   observerIn?: unknown;
 } {
   return (
