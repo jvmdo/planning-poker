@@ -6,10 +6,11 @@
 #   scripts/browser-check/server.sh restart [log file] empty every Room (or drop every socket)
 #   scripts/browser-check/server.sh stop               stop it and delete the build
 #
+# BROWSER_CHECK_PORT picks another port, so checks in parallel worktrees keep apart (set SERVER_URL to match).
 # Stopping goes by port, never by `pkill -f "tsx src/server/main.ts"`: that also kills the dev server.
 set -e
 cd "$(dirname "$0")/../.."
-PORT=3100
+PORT=${BROWSER_CHECK_PORT:-3100}
 LOG=${2:-/dev/null}
 
 up() {
