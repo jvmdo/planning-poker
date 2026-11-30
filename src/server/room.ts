@@ -23,7 +23,6 @@ import type {
   VoteRejectionReason,
 } from "../shared/protocol.js";
 import {
-  DEFAULT_DECK,
   inDeck,
   sameDeck,
   toDeck,
@@ -50,6 +49,7 @@ import {
   type GhostView,
 } from "../shared/ghost.js";
 import { holdoutOf } from "../shared/holdout.js";
+import { toRoomSettings } from "../shared/room-settings.js";
 import { AUTO_REVEAL_DELAY_MS, GRACE_PERIOD_MS } from "../shared/protocol.js";
 
 /**
@@ -206,7 +206,12 @@ function resultOf(votes: Iterable<Card>): number {
   return Math.round(mean * 10) / 10;
 }
 
-export function createRoom(): Room {
+/**
+ * A new Room, with the Room settings a browser remembered for it (ADR 0003). They're untrusted
+ * input: each one missing or not valid is a new Room's instead.
+ */
+export function createRoom(remembered?: unknown): Room {
+  const settings = toRoomSettings(remembered);
   const participants = new Map<ParticipantId, Participant>();
   let facilitatorId: ParticipantId | null = null;
   const votes = new Map<ParticipantId, Card>();
@@ -217,11 +222,11 @@ export function createRoom(): Room {
   const setAside = new Map<ParticipantId, Card>();
   let revealed = false;
   let round = 1;
-  /** Kept when everyone leaves: only a new Room (a server start) begins with the default. */
-  let deck: Deck = DEFAULT_DECK;
+  /** Kept when everyone leaves, until the Room is removed. */
+  let deck: Deck = settings.deck;
   const graceTimers = new Map<ParticipantId, ReturnType<typeof setTimeout>>();
   /** Kept when everyone leaves, like the Deck. */
-  let autoReveal = true;
+  let autoReveal = settings.autoReveal;
   /** Running while Auto Reveal counts down to the Reveal. */
   let countdown: ReturnType<typeof setTimeout> | null = null;
   const listeners = new Set<() => void>();

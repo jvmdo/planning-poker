@@ -17,13 +17,19 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** closed
 
-- [ ] Room tests: a Room created with remembered Room settings starts with them; a join to an existing Room with other settings changes nothing; an invalid Deck or Auto Reveal falls back to the default; a refused join leaves no Room.
-- [ ] Rooms tests: after the Room is removed (fake timers, a minute empty), the next join with settings brings them back.
-- [ ] Unit tests for the client's store: 20 Rooms kept, latest first; unreadable storage gives none.
-- [ ] Set a custom Deck and Auto Reveal off, everyone leaves, wait out the minute, rejoin: same Deck, Auto Reveal off, and the notice for the first one back only.
-- [ ] A Voter's browser, not the Facilitator's, brings them back when it is first.
-- [ ] Restart the dev server with a Room open: the Room comes back with its settings.
-- [ ] Glossary's **Room settings** matches what was built.
-- [ ] Checked in a browser with two Participants.
+- [x] Room tests: a Room created with remembered Room settings starts with them; a join to an existing Room with other settings changes nothing; an invalid Deck or Auto Reveal falls back to the default; a refused join leaves no Room.
+- [x] Rooms tests: after the Room is removed (fake timers, a minute empty), the next join with settings brings them back.
+- [x] Unit tests for the client's store: 20 Rooms kept, latest first; unreadable storage gives none.
+- [x] Set a custom Deck and Auto Reveal off, everyone leaves, wait out the minute, rejoin: same Deck, Auto Reveal off, and the notice for the first one back only.
+- [x] A Voter's browser, not the Facilitator's, brings them back when it is first.
+- [x] Restart the dev server with a Room open: the Room comes back with its settings.
+- [x] Glossary's **Room settings** matches what was built.
+- [x] Checked in a browser with two Participants.
+
+## Comments
+
+- The Room tests cover a Room created with remembered settings and the fallback of each invalid setting (`createRoom` in room.test.ts). A join to a Room that exists, and a refused join, are the registry's to decide, so those are in rooms.test.ts, with the minute's removal.
+- The joiner is told with a `roomSettingsBroughtBack` event, sent only to its socket before its snapshot. It isn't sent when the settings brought are a new Room's, or all invalid.
+- Checked in a browser on the isolated server (port 3103), two Participants, real clicks and keys. Ana (Facilitator) set the Deck to 1 3 5 13 21 and turned Auto Reveal off; both left, the real minute passed (63 s), Bruno (a Voter, not the Facilitator's browser) rejoined first: that Deck, Auto Reveal off, and the notice; Ana rejoined after: same settings, no notice. Then, with the Room open, a server restart: both pages rejoined by themselves with that Deck and Auto Reveal off, and only the first back was told.

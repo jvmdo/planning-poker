@@ -81,7 +81,7 @@ export function attachRooms(io: RoomServer, rooms: Rooms): void {
     /** This socket's Room, from its first accepted join on. */
     let room: Room | undefined;
 
-    socket.on("join", (id, name, role) => {
+    socket.on("join", (id, name, role, settings) => {
       if (typeof id !== "string" || typeof name !== "string") return;
       // Each socket is one connection, so a repeated join from it mustn't be counted twice.
       if (room && socket.data.participantId === id) {
@@ -89,7 +89,7 @@ export function attachRooms(io: RoomServer, rooms: Rooms): void {
         return;
       }
 
-      const result = rooms.join(roomId, id, name, role);
+      const result = rooms.join(roomId, id, name, role, settings);
       if (!result.ok) {
         socket.emit("rejected", { command: "join", reason: result.reason });
         return;
@@ -101,6 +101,7 @@ export function attachRooms(io: RoomServer, rooms: Rooms): void {
       // The change notification fired before this socket was tied to the Participant.
       socket.data.participantId = id;
       void socket.join(channelOf(roomId));
+      if (result.broughtBack) socket.emit("roomSettingsBroughtBack");
       socket.emit("snapshot", room.snapshotFor(id));
     });
 

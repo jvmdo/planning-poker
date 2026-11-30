@@ -124,8 +124,15 @@ export interface ClientToServerEvents {
   /**
    * The role is the one a Participant new to the Room arrives with: "observer" or "voter". It's
    * untrusted input, checked by the Room, and missing from tabs loaded before it existed.
+   * `settings` are the Room settings this browser remembers for the Room, missing when it has
+   * none: untrusted input, used only by the join that creates the Room (ADR 0003).
    */
-  join: (id: ParticipantId, name: string, role?: unknown) => void;
+  join: (
+    id: ParticipantId,
+    name: string,
+    role?: unknown,
+    settings?: unknown,
+  ) => void;
   vote: (card: number) => void;
   reveal: () => void;
   newRound: () => void;
@@ -155,6 +162,11 @@ export interface ClientToServerEvents {
 export interface ServerToClientEvents {
   snapshot: (snapshot: RoomSnapshot) => void;
   rejected: (rejection: Rejection) => void;
+  /**
+   * This socket's join created the Room with the Room settings it brought, which aren't a new
+   * Room's. Sent only to that socket, before its snapshot.
+   */
+  roomSettingsBroughtBack: () => void;
   /** This browser's Participant left the Room, from this tab or another one. */
   left: () => void;
   /** A Reaction, Throw or Nudge, sent to everyone. It holds no Votes, so it's broadcast. */

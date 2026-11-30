@@ -74,7 +74,7 @@ A Room setting under which the Round Reveals itself a few seconds after every Vo
 _Avoid_: Automatic reveal, instant reveal
 
 **Room settings**:
-The Deck and Auto Reveal of a Room: what its Facilitator chooses, the same for everyone in it. A Room created again under the same Room ID comes back with the Room settings the Participant creating it last saw there.
+The Deck and Auto Reveal of a Room: what its Facilitator chooses, the same for everyone in it. A Room created again under the same Room ID comes back with the Room settings last seen there by the browser whose join creates it, if it is among that browser's 20 most recent Rooms; that Participant is told so. Otherwise a Room starts with the default Deck and Auto Reveal on.
 _Avoid_: Config, preferences (what one Participant chooses for their own screen, such as the theme)
 
 **Holdout**:

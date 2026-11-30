@@ -3,10 +3,20 @@ import type {
   ParticipantId,
   RoomId,
 } from "../shared/protocol.js";
+import {
+  DEFAULT_ROOM_SETTINGS,
+  sameRoomSettings,
+  toRoomSettings,
+} from "../shared/room-settings.js";
 import { createRoom, type Room } from "./room.js";
 
+/**
+ * `broughtBack`: this join created the Room with the Room settings it brought, and they aren't a
+ * new Room's.
+ */
 export type JoinRoomResult =
-  { ok: true; room: Room } | { ok: false; reason: JoinRejectionReason };
+  | { ok: true; room: Room; broughtBack: boolean }
+  | { ok: false; reason: JoinRejectionReason };
 
 /**
  * Owns every Room by its Room ID. Knows nothing of sockets. A Room is removed a minute after it
@@ -18,12 +28,17 @@ export interface Rooms {
    * Room exists only once someone has joined it: a refused join leaves no Room behind. Creating a
    * Room past MAX_ROOMS is refused with `server-full`; Rooms that exist keep accepting joins. The
    * role to arrive with is untrusted input, as `Room.join` takes it.
+   *
+   * `settings` are the Room settings this browser remembers for the Room (ADR 0003), untrusted
+   * input. Only a join that creates the Room uses them, each invalid one falling back to a new
+   * Room's; a join to a Room that exists ignores them. They never get a join refused.
    */
   join(
     roomId: RoomId,
     id: ParticipantId,
     name: string,
     role?: unknown,
+    settings?: unknown,
   ): JoinRoomResult;
   /**
    * Calls `listener` with each Room the registry creates, right after its first join. Returns a
@@ -67,24 +82,33 @@ export function createRooms(): Rooms {
   }
 
   return {
-    join(roomId, id, name, role) {
+    join(roomId, id, name, role, settings) {
       const existing = rooms.get(roomId);
-      if (!existing && rooms.size >= MAX_ROOMS) {
+      if (existing) {
+        const result = existing.join(id, name, role);
+        return result.ok
+          ? { ok: true, room: existing, broughtBack: false }
+          : result;
+      }
+      if (rooms.size >= MAX_ROOMS) {
         return { ok: false, reason: "server-full" };
       }
-      const room = existing ?? createRoom();
+      const remembered = toRoomSettings(settings);
+      const room = createRoom(remembered);
       const result = room.join(id, name, role);
       if (!result.ok) return result;
-      if (!existing) {
-        rooms.set(roomId, room);
-        // A Room only empties through a change, so each change is when to look.
-        room.subscribe(() => {
-          if (room.isEmpty()) scheduleRemoval(roomId, room);
-          else cancelRemoval(roomId);
-        });
-        for (const listener of newRoomListeners) listener(roomId, room);
-      }
-      return { ok: true, room };
+      rooms.set(roomId, room);
+      // A Room only empties through a change, so each change is when to look.
+      room.subscribe(() => {
+        if (room.isEmpty()) scheduleRemoval(roomId, room);
+        else cancelRemoval(roomId);
+      });
+      for (const listener of newRoomListeners) listener(roomId, room);
+      return {
+        ok: true,
+        room,
+        broughtBack: !sameRoomSettings(remembered, DEFAULT_ROOM_SETTINGS),
+      };
     },
 
     subscribeToNewRooms(listener) {

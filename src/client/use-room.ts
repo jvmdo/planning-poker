@@ -30,6 +30,10 @@ import {
   withRoleIn,
   type Identity,
 } from "./lib/identity";
+import {
+  rememberedRoomSettings,
+  rememberRoomSettings,
+} from "./lib/room-settings";
 import { connectTo, socket } from "./lib/socket";
 import { nudgeOfferOf } from "./lib/nudge-offer";
 import { ghostComeback } from "./ghost-comeback";
@@ -192,6 +196,12 @@ export function useRoom(
         settlePendingGhost(pending, next, identity.id),
       );
       setPendingCommand((pending) => settlePendingCommand(pending, next));
+      // Whoever's join creates this Room again, should the server forget it, brings these back.
+      if (roomId !== null)
+        rememberRoomSettings(roomId, {
+          deck: next.deck,
+          autoReveal: next.autoReveal,
+        });
       const me = findParticipant(next, identity.id);
       // You come back to this Room, after your grace period or a restart, in the role it last showed.
       if (me && roomId !== null && roleIn(loadIdentity(), roomId) !== me.role)
@@ -204,6 +214,9 @@ export function useRoom(
           lastRoom: roomId,
         }));
       }
+    }
+    function onRoomSettingsBroughtBack() {
+      showNotice("Brought back this Room's Deck from your last visit.");
     }
     function onDeckChanged(by: ParticipantId) {
       // The Facilitator knows: they changed it.
@@ -261,6 +274,7 @@ export function useRoom(
     socket.on("disconnect", onDisconnect);
     socket.on("snapshot", onSnapshot);
     socket.on("rejected", onRejected);
+    socket.on("roomSettingsBroughtBack", onRoomSettingsBroughtBack);
     socket.on("deckChanged", onDeckChanged);
     socket.on("autoRevealChanged", onAutoRevealChanged);
     socket.on("ghostMoved", onGhostMoved);
@@ -272,6 +286,7 @@ export function useRoom(
       socket.off("disconnect", onDisconnect);
       socket.off("snapshot", onSnapshot);
       socket.off("rejected", onRejected);
+      socket.off("roomSettingsBroughtBack", onRoomSettingsBroughtBack);
       socket.off("deckChanged", onDeckChanged);
       socket.off("autoRevealChanged", onAutoRevealChanged);
       socket.off("ghostMoved", onGhostMoved);
@@ -315,9 +330,16 @@ export function useRoom(
   }, [notice]);
 
   useEffect(() => {
-    // A Room that no longer has you, as after a restart, takes you back in the role remembered for it.
+    // A Room that no longer has you, as after a restart, takes you back in the role remembered for
+    // it; one the server forgot comes back with the Room settings remembered for it.
     if (connected && wantsToJoin && roomId !== null)
-      socket.emit("join", identity.id, name, roleIn(loadIdentity(), roomId));
+      socket.emit(
+        "join",
+        identity.id,
+        name,
+        roleIn(loadIdentity(), roomId),
+        rememberedRoomSettings(roomId) ?? undefined,
+      );
   }, [connected, wantsToJoin, name, identity.id, roomId]);
 
   function join(nameToJoinWith: string) {

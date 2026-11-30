@@ -210,3 +210,111 @@ describe("removing an empty Room", () => {
     expect(rooms.join("team-beta", "carla-id", "Carla")).toEqual(beta);
   });
 });
+
+describe("bringing back a Room's settings", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const remembered = { deck: [1, 2, 3, 5, 8], autoReveal: false };
+
+  it("creates the Room with the settings its first join brings, and says it brought them back", () => {
+    const rooms = createRooms();
+
+    const joined = rooms.join(
+      "team-alpha",
+      "ana-id",
+      "Ana",
+      "voter",
+      remembered,
+    );
+
+    if (!joined.ok) throw new Error("the join should succeed");
+    expect(joined.broughtBack).toBe(true);
+    expect(joined.room.snapshotFor("ana-id")).toMatchObject(remembered);
+  });
+
+  it("ignores the settings of a join to a Room that exists, and says nothing was brought back", () => {
+    const rooms = createRooms();
+    rooms.join("team-alpha", "ana-id", "Ana");
+
+    const joined = rooms.join(
+      "team-alpha",
+      "bruno-id",
+      "Bruno",
+      "voter",
+      remembered,
+    );
+
+    if (!joined.ok) throw new Error("the join should succeed");
+    expect(joined.broughtBack).toBe(false);
+    expect(joined.room.snapshotFor("bruno-id")).toMatchObject({
+      deck: DEFAULT_DECK,
+      autoReveal: true,
+    });
+  });
+
+  it("says nothing was brought back when the settings are a new Room's", () => {
+    const rooms = createRooms();
+
+    const joined = rooms.join("team-alpha", "ana-id", "Ana", "voter", {
+      deck: [...DEFAULT_DECK],
+      autoReveal: true,
+    });
+
+    expect(joined).toMatchObject({ ok: true, broughtBack: false });
+  });
+
+  it("says nothing was brought back when every setting is invalid", () => {
+    const rooms = createRooms();
+
+    const joined = rooms.join("team-alpha", "ana-id", "Ana", "voter", {
+      deck: "nope",
+      autoReveal: "off",
+    });
+
+    expect(joined).toMatchObject({ ok: true, broughtBack: false });
+  });
+
+  it("leaves no Room behind when the join bringing them is refused", () => {
+    const rooms = createRooms();
+
+    expect(
+      rooms.join("team-alpha", "ana-id", "  ", "voter", remembered),
+    ).toEqual({ ok: false, reason: "name-empty" });
+    const next = rooms.join("team-alpha", "bruno-id", "Bruno");
+
+    if (!next.ok) throw new Error("the join should succeed");
+    expect(next.room.snapshotFor("bruno-id")).toMatchObject({
+      deck: DEFAULT_DECK,
+      autoReveal: true,
+      participants: [expect.objectContaining({ name: "Bruno" })],
+    });
+  });
+
+  it("brings them back with the next join after the Room was removed, a minute after it emptied", () => {
+    const rooms = createRooms();
+    const first = rooms.join("team-alpha", "ana-id", "Ana");
+    if (!first.ok) throw new Error("the join should succeed");
+    first.room.setDeck("ana-id", [1, 2, 3, 5, 8]);
+    first.room.setAutoReveal("ana-id", false);
+    first.room.leave("ana-id");
+
+    vi.advanceTimersByTime(60_000);
+    const back = rooms.join(
+      "team-alpha",
+      "bruno-id",
+      "Bruno",
+      "voter",
+      remembered,
+    );
+
+    if (!back.ok) throw new Error("the join should succeed");
+    expect(back.room).not.toBe(first.room);
+    expect(back.broughtBack).toBe(true);
+    expect(back.room.snapshotFor("bruno-id")).toMatchObject(remembered);
+  });
+});
