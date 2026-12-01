@@ -4,17 +4,25 @@ import type {
   RoomSnapshot,
 } from "../shared/protocol";
 import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { rumble, type Swing } from "./lib/earthquake";
+import { rememberCollapsed, startsCollapsed } from "./lib/sidebar-choice";
+import { withMarkLabel, type RoundReading } from "./lib/vote-marks";
 import { Logo } from "./logo";
-import { ParticipantList } from "./participant-list";
+import { ParticipantList, SMALL_CARD } from "./participant-list";
 import { RoleToggle } from "./role-toggle";
 import { ThemeSwitch } from "./theme-switch";
+import type { PlayingNudge } from "./use-nudges";
+import { usePlayingNudgeEffect } from "./use-playing-nudge-effect";
 import { VoteCard } from "./vote-card";
 
-/** Below this window width the sidebar starts collapsed, to leave the table room. */
-const COLLAPSE_BELOW_PX = 1280;
+/**
+ * How far a small Card swings as it rumbles: at least 3 px, so even a single Nudge shows on a Card
+ * this small, out at the edge of the eye.
+ */
+const SMALL_CARD_SWING: Swing = { least: 3, most: 6 };
 
 /**
  * Who's in the Room, your role, Leave and the theme. Collapsed, it keeps only the logo, each
@@ -22,14 +30,17 @@ const COLLAPSE_BELOW_PX = 1280;
  */
 export function Sidebar({
   snapshot,
+  round,
   me,
   myId,
   onHandOver,
   onBecomeVoter,
   onBecomeObserver,
   onLeave,
+  nudge,
 }: {
   snapshot: RoomSnapshot;
+  round: RoundReading;
   me: ParticipantView;
   myId: ParticipantId;
   /** Only given to the Facilitator. */
@@ -37,9 +48,13 @@ export function Sidebar({
   onBecomeVoter: () => void;
   onBecomeObserver: () => void;
   onLeave: () => void;
+  /** The burst of Nudges playing, if any: the Holdout's small Card rumbles with their seat. */
+  nudge: PlayingNudge | null;
 }) {
-  const [collapsed, setCollapsed] = useState(
-    () => window.innerWidth < COLLAPSE_BELOW_PX,
+  const aside = useRef<HTMLElement>(null);
+  useSmallCardRumble(aside, nudge, snapshot, myId);
+  const [collapsed, setCollapsed] = useState(() =>
+    startsCollapsed(window.innerWidth),
   );
   const toggleLabel = collapsed ? "Expand the sidebar" : "Collapse the sidebar";
   const toggle = (
@@ -47,7 +62,10 @@ export function Sidebar({
       aria-label={toggleLabel}
       title={toggleLabel}
       aria-expanded={!collapsed}
-      onClick={() => setCollapsed((c) => !c)}
+      onClick={() => {
+        rememberCollapsed(!collapsed);
+        setCollapsed(!collapsed);
+      }}
       className="text-muted-foreground hover:text-foreground rounded-md p-1"
     >
       {collapsed ? (
@@ -69,6 +87,7 @@ export function Sidebar({
 
   return (
     <aside
+      ref={aside}
       className={cn(
         "bg-secondary border-ink flex min-h-0 shrink-0 flex-col border-r-[3px]",
         collapsed ? "w-[72px] items-center" : "w-[300px]",
@@ -98,7 +117,7 @@ export function Sidebar({
       </div>
       {collapsed ? (
         <>
-          <CollapsedVoters snapshot={snapshot} myId={myId} />
+          <CollapsedVoters snapshot={snapshot} round={round} myId={myId} />
           <div className="flex w-full flex-col items-center gap-3 border-t py-4">
             {roleToggle}
             {toggle}
@@ -110,6 +129,7 @@ export function Sidebar({
             participants={snapshot.participants}
             myId={myId}
             revealed={snapshot.revealed}
+            markOf={round.markOf}
             onHandOver={onHandOver}
           />
           <div className="flex items-end justify-between gap-2 border-t p-4">
@@ -137,9 +157,11 @@ export function Sidebar({
 /** Each Voter's Card, without names; the name shows on hover and is read by screen readers. */
 function CollapsedVoters({
   snapshot,
+  round,
   myId,
 }: {
   snapshot: RoomSnapshot;
+  round: RoundReading;
   myId: ParticipantId;
 }) {
   const voters = snapshot.participants.filter((p) => p.role === "voter");
@@ -150,10 +172,12 @@ function CollapsedVoters({
     >
       {voters.map((p) => {
         const name = p.id === myId ? `${p.name} (you)` : p.name;
+        const mark = round.markOf(p.id);
         return (
           <li
             key={p.id}
-            title={name}
+            // Screen readers hear "Outlier" from the Card itself.
+            title={withMarkLabel(name, mark)}
             className={cn(
               "grid size-10 shrink-0 place-items-center rounded-lg",
               p.id === myId && "bg-background",
@@ -161,14 +185,41 @@ function CollapsedVoters({
             )}
           >
             <span className="sr-only">{name}</span>
-            <VoteCard
-              participant={p}
-              revealed={snapshot.revealed}
-              size="small"
-            />
+            <span {...{ [SMALL_CARD]: p.id }} className="flex">
+              <VoteCard
+                participant={p}
+                revealed={snapshot.revealed}
+                size="small"
+                mark={mark}
+              />
+            </span>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * While a burst of Nudges plays, the Holdout's small Card in the sidebar (expanded or collapsed)
+ * rumbles along with their seat Card on the Table: as long and as hard, scaled to its size, with no
+ * cracks, and ringed in red instead under reduced motion. It starts, restarts and stops as the
+ * seat's earthquake does (see usePlayingNudgeEffect). Display only: nothing here Nudges.
+ */
+function useSmallCardRumble(
+  sidebar: RefObject<HTMLElement | null>,
+  nudge: PlayingNudge | null,
+  snapshot: RoomSnapshot,
+  myId: ParticipantId,
+) {
+  usePlayingNudgeEffect(
+    nudge,
+    snapshot,
+    myId,
+    (holdout) =>
+      sidebar.current?.querySelector<HTMLElement>(
+        `[${SMALL_CARD}="${CSS.escape(holdout)}"]`,
+      ) ?? null,
+    (card, level) => rumble(card, level, SMALL_CARD_SWING),
   );
 }
